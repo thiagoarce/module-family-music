@@ -38,7 +38,7 @@ export async function onRequestPost({request,env}){
  if(row)return response({revision:row.revision,state,updated:now});
  const current=await q("SELECT revision,state,updated FROM family_profiles WHERE key_hash=?",h).first();
  return current?response({revision:current.revision,state:JSON.parse(current.state),updated:current.updated},409):response({error:"Biblioteca não encontrada."},404);}
- if(b.action==="delete"){await q("DELETE FROM family_profiles WHERE key_hash=?",h).run();return response({deleted:true});}
+ if(b.action==="delete"){await q("DELETE FROM family_profiles WHERE key_hash=?",h).run();try{await q("DELETE FROM family_devices WHERE family_hash=?",h).run();}catch{}return response({deleted:true});}
  return response({error:"Ação inválida."},400);
  }catch(e){console.error("Family sync D1:",String(e?.message||e));return response({error:"Sincronização indisponível. Confira se a tabela family_profiles foi criada no D1."},503);}
 }
