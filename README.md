@@ -74,3 +74,10 @@ A função Pages usa os endereços de download publicados em https://www.jw.org/
 - Audiodescrição: excluir (padrão), incluir ou somente. A preferência é persistida e aplicada às playlists e à biblioteca. Variantes reconhecidas por flags, título ou nome de arquivo são separadas na importação; o filtro não altera o áudio original.
 - O cache do catálogo é invalidado na atualização. A identificação depende dos metadados fornecidos pelo serviço e dos padrões conhecidos, portanto precisa de validação com amostras reais. Não há garantia de que toda variante seja identificada.
 - Teste sintético: separação de versões normais e descritas, preservação de MP3 e identificação de LSB passaram. Retorno real do serviço e reprodução em TV ainda não verificados nesta revisão.
+
+## v0.4 — Player próprio e próxima faixa
+
+- Controles HTML próprios sobre o vídeo/áudio, barra de progresso, pausa, avanço, favoritos e tela cheia do contêiner. Modo teatro CSS quando a API Fullscreen não está disponível. Controles recolhem após 5 segundos durante reprodução e reaparecem com movimento, toque ou tecla.
+- Cartão A seguir com título, idioma, categoria e contagem regressiva nos últimos 15 segundos. A próxima fila aleatória é preparada antes da transição para que a prévia corresponda à faixa real inclusive na virada do ciclo.
+- Pular final: 3 segundos por padrão, ajustável para 0, 2, 3, 4, 5 ou 7 segundos. Aplica-se somente a vídeos oficiais de clipes ou músicas infantis com duração superior a 30 segundos, quando existe próxima faixa. Nunca modifica nem re-hospeda os arquivos de origem. É um avanço por tempo, não detecção visual de créditos: pode interromper música ou deixar créditos residuais. Desative para reprodução integral.
+- Testes sintéticos de condições de corte e consistência da próxima faixa na virada da fila passaram; sintaxe JavaScript validada. Ainda não houve teste em navegador real desta versão. Na LG, validar tela cheia do contêiner, controle remoto, overlay, busca na barra e avanço entre faixas. Em caso de autoplay bloqueado, pressione Reproduzir.
