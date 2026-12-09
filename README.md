@@ -95,3 +95,11 @@ A função Pages usa os endereços de download publicados em https://www.jw.org/
 - Programas: matinais, Broadcasting, filmes/dramas e experiências/entrevistas. Busca local por título, idioma de vídeo, ordenação, seleção individual e fila sem repetição. Catálogo de programas separado do musical, carregado sob demanda com limite de subcategorias; pode ser parcial. Sem corte antecipado nos programas.
 - `/api/programs?group=morning&lang=en` consulta referências públicas do catálogo de vídeos. Legenda portuguesa oferecida quando o identificador independente de idioma coincide e a duração das versões difere em no máximo 2 segundos. Isso não garante sincronização frase a frase. A opção padrão é inglês com CC português, não uma detecção garantida de áudio original. A preferência de CC é independente da seção de música. Nenhuma mídia é armazenada pelo projeto.
 - Testes sintéticos: correspondência de chave/duração e rejeição de correspondências inválidas; sintaxe e IDs DOM. Endpoint real e layout no webOS não foram verificados nesta revisão. Relatórios, congressos, histórico e retomada ainda não foram implementados.
+
+## v0.7 / v0.8 — Navegação e biblioteca pessoal
+
+- Refinamento visual da home, navegação persistente, playlists com SVG, cards 16:9 com duração e status de CC.
+- Histórico de programas salvo localmente por versão e idioma; salva posição aproximadamente a cada dez segundos, ao pausar, trocar de mídia e sair da página. Retoma após carregar metadados; marca como assistido no fim natural ou por comando manual. Recomeçar remove o progresso anterior.
+- Home com até quatro programas em andamento e acesso ao histórico. Filtros da coleção: não assistidos, em andamento, assistidos, favoritos e com CC PT-BR. Barra de progresso nos cartões. Histórico limitado a 300 versões, tela mostra as 100 mais recentes; pode ser limpo em Ajustes.
+- O histórico é local ao aparelho, não sincronizado entre TVs/celulares. Referências salvas podem expirar; nesse caso abra a coleção e atualize. Marcação de assistido é por versão/idioma, não compartilhada entre traduções. Músicas mantêm o comportamento anterior.
+- Testes sintéticos de gravação, isolamento entre faixas e idiomas, retomada, conclusão e filtros passaram, além da validação de sintaxe/IDs. Ainda não foi testado na LG nesta versão.
