@@ -1,5 +1,5 @@
 /* Family Media v1.6: cache only public app shell, never user data or media. */
-const CACHE="family-media-shell-v16";
+const CACHE="family-media-shell-v161";
 const PREFIX="family-media-shell-";
 const STATIC=["/","/remote.html","/qr-local.js","/family-sync-core.js?v=14","/pwa.js?v=16","/manifest.webmanifest","/icons/family-180.png","/icons/family-192.png","/icons/family-512.png"];
 const PAGES=new Map([["/","/"],["/index.html","/"],["/remote.html","/remote.html"],["/remote","/remote.html"]]);
