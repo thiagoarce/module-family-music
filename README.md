@@ -67,3 +67,10 @@ Importe dois arquivos próprios de áudio e dois vídeos, em categorias/idiomas 
 ## Catálogo integrado
 
 A função Pages usa os endereços de download publicados em https://www.jw.org/pt/biblioteca/musicas-canticos/. O serviço devolve referências para arquivos públicos; a TV toca diretamente do CDN. O formato de vídeo prefere 480p e depois 720p e 360p. Português, inglês, espanhol, francês, italiano, japonês, coreano e alemão são opções iniciais, sujeitas à disponibilidade da fonte. As coleções ficam limitadas às listadas na função. A atualização preserva referências antigas se houver falhas. Teste de parser com dados sintéticos e URL simulada passou; o endpoint em produção não foi verificado. Para uso local com a função, use Wrangler Pages Dev, não apenas o servidor Python.
+
+## v0.3 — Libras e audiodescrição
+
+- Playlist Clipes em Libras (código LSB na fonte; bzs no app) e opção Libras nos filtros de idioma.
+- Audiodescrição: excluir (padrão), incluir ou somente. A preferência é persistida e aplicada às playlists e à biblioteca. Variantes reconhecidas por flags, título ou nome de arquivo são separadas na importação; o filtro não altera o áudio original.
+- O cache do catálogo é invalidado na atualização. A identificação depende dos metadados fornecidos pelo serviço e dos padrões conhecidos, portanto precisa de validação com amostras reais. Não há garantia de que toda variante seja identificada.
+- Teste sintético: separação de versões normais e descritas, preservação de MP3 e identificação de LSB passaram. Retorno real do serviço e reprodução em TV ainda não verificados nesta revisão.
