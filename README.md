@@ -81,3 +81,10 @@ A função Pages usa os endereços de download publicados em https://www.jw.org/
 - Cartão A seguir com título, idioma, categoria e contagem regressiva nos últimos 15 segundos. A próxima fila aleatória é preparada antes da transição para que a prévia corresponda à faixa real inclusive na virada do ciclo.
 - Pular final: 3 segundos por padrão, ajustável para 0, 2, 3, 4, 5 ou 7 segundos. Aplica-se somente a vídeos oficiais de clipes ou músicas infantis com duração superior a 30 segundos, quando existe próxima faixa. Nunca modifica nem re-hospeda os arquivos de origem. É um avanço por tempo, não detecção visual de créditos: pode interromper música ou deixar créditos residuais. Desative para reprodução integral.
 - Testes sintéticos de condições de corte e consistência da próxima faixa na virada da fila passaram; sintaxe JavaScript validada. Ainda não houve teste em navegador real desta versão. Na LG, validar tela cheia do contêiner, controle remoto, overlay, busca na barra e avanço entre faixas. Em caso de autoplay bloqueado, pressione Reproduzir.
+
+## v0.5 — Design e legendas
+
+- Controles SVG sem dependências externas: reprodução centralizada, botões circulares, foco visível, barra de progresso e cartão A seguir redesenhados. CSS com fallback sem blur e sem :has para webOS antigos.
+- O botão CC aparece habilitado quando o catálogo informa uma URL oficial de legenda para o vídeo. O catálogo importa `subtitles.url` da resposta de download e mantém `subtitleUrl` junto à faixa. A preferência de ativação fica no navegador; o idioma inicial é o da própria versão do clipe. Não há tradução automática nem seleção entre idiomas de legenda nesta versão.
+- O player carrega o WebVTT original diretamente da fonte (XHR/CORS) e associa um track local temporário ao vídeo, sem armazenar conteúdo no servidor. Se a fonte não disponibilizar legendas ou o navegador bloquear o carregamento, o vídeo continua normalmente. O cache de metadados é renovado.
+- Sintaxe validada e IDs dos controles verificados; reprodução e legendas no webOS ainda não testadas nesta versão. A disponibilidade por clipe depende da fonte.
