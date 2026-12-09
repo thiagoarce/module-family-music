@@ -6,9 +6,15 @@ const collections = [
  ["gnjst2","soundtrack",false],["gnjst3","soundtrack",false],
  ["cywst","soundtrack",false],["snv","vocals",false]
 ];
-const languages = {"pt-BR":"T",en:"E",es:"S",it:"I",fr:"F",ja:"J",ko:"KO",de:"X"};
+const languages = {"pt-BR":"T",en:"E",es:"S",it:"I",fr:"F",ja:"J",ko:"KO",de:"X","bzs":"LSB"};
 function safeMedia(u) {
  try {const p=new URL(u);return p.protocol==="https:" && (p.hostname==="jw-cdn.org"||p.hostname.endsWith(".jw-cdn.org")) ? p.href : "";}catch{return "";}
+}
+function isDescribed(f) {
+ const names=[f.title,f.label,f.file?.url,f.file?.name,f.filename,f.audioTrack?.type].filter(Boolean).join(" ");
+ return f.audioDescription===true||f.isAudioDescription===true||f.isAudioDescribed===true||
+ /audio[\s_-]*descri|audiodescri|descri[cç][aã]o[\s_-]*(?:de[\s_-]*)?[aá]udio|descri[cç][oõ]es[\s_-]*[aá]udio|audiodescripci|descripci[oó]n[\s_-]*de[\s_-]*audio|audiodeskription|audiodescrizione|audiodescription/i.test(names)||
+ /(?:^|[_-])(?:ad|audiodesc)(?=[_.-]|$)/i.test(String(f.file?.url||"").split("?")[0].split("/").pop());
 }
 function parse(data,pub,category,lang,code) {
  const files=data.files?.[code]||{};
@@ -19,9 +25,9 @@ function parse(data,pub,category,lang,code) {
    if(!u||f.subtitled||!f.title)continue;
    const number=Number(f.track);
    const key=number>0?String(number):f.docid>0?"doc-"+f.docid:"title-"+f.title;
-   const id="jw:"+pub+":"+key;
+   const described=isDescribed(f);const id="jw:"+pub+":"+key+(described?":ad":"");
    let t=map.get(id);
-   if(!t){t={id,title:String(f.title),category,language:lang,audioUrl:"",videoUrl:"",date:"",tags:[],height:0};map.set(id,t);}
+   if(!t){t={id,title:String(f.title),category,language:lang,audioUrl:"",videoUrl:"",date:"",tags:[],audioDescription:described,height:0};map.set(id,t);}
    const date=String(f.file?.modifiedDatetime||"").slice(0,10);
    if(date>t.date)t.date=date;
    if(fmt==="MP3"&&!t.audioUrl)t.audioUrl=u;
@@ -36,8 +42,9 @@ function parse(data,pub,category,lang,code) {
 }
 async function getCollection(entry,lang,code){
  const [pub,cat,video]=entry;
+ if(code==="LSB"&&!video)return [];
  const endpoint=new URL("https://b.jw-cdn.org/apis/pub-media/GETPUBMEDIALINKS");
- endpoint.search=new URLSearchParams({alllangs:"0",fileformat:video?"MP3,AAC,M4V,MP4,3GP":"MP3,AAC",langwritten:code,output:"html",pub,txtCMSLang:code}).toString();
+ endpoint.search=new URLSearchParams({alllangs:"0",fileformat:code==="LSB"?"MP4,M4V":video?"MP3,AAC,M4V,MP4,3GP":"MP3,AAC",langwritten:code,output:"html",pub,txtCMSLang:code}).toString();
  const response=await fetch(endpoint,{headers:{Accept:"application/json"},cf:{cacheEverything:true,cacheTtl:21600}});
  if(response.status===404)return [];
  if(!response.ok)throw Error("HTTP "+response.status);
