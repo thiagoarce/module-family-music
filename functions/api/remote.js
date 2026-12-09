@@ -1,7 +1,7 @@
 // Family Media: short-lived private remote sessions. Only metadata, never media URLs.
 const ALPHABET="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const TTL=4*60*60*1000, PAIR_TTL=10*60*1000;
-const PLAYLISTS=new Set(["all","clips","signclips","children","audio","multi","sleep","hymns","favorites","recent","video","international","soundtrack"]);
+const PLAYLISTS=new Set(["all","clips","signclips","conventions","signconventions","children","audio","multi","sleep","hymns","favorites","recent","video","international","soundtrack"]);
 const SIMPLE=new Set(["play","pause","next","previous","stop","fullscreen","exitFullscreen","back10","forward10","captions","favorite"]);
 function randomHex(n){return Array.from(crypto.getRandomValues(new Uint8Array(n)),x=>x.toString(16).padStart(2,"0")).join("");}
 function pairCode(){return Array.from(crypto.getRandomValues(new Uint8Array(12)),x=>ALPHABET[x&31]).join("");}
