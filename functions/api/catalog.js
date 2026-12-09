@@ -20,7 +20,7 @@ function isDescribed(f) {
 // Accept only explicit music-presentation titles; never guess track numbers.
 function conventionMusicTitle(title){
  const t=String(title||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[–—]/g,"-");
- return /(?:music[-\s]+video\s+presentation|musical\s+presentation|apresentacao\s+(?:de\s+)?(?:video\s+)?musical|programa\s+musical|apresentacao\s+musical\s+em\s+video)/.test(t);
+ return /(?:music[-\s]+video\s+presentation|musical\s+presentation|apresentacao\s+(?:de\s+)?(?:video\s+)?musical|programa\s+musical|apresentacao\s+musical\s+em\s+video|video[-\s]+musical|music[-\s]+presentation)/.test(t);
 }
 function parse(data,pub,category,lang,code) {
  const files=data.files?.[code]||{};
@@ -60,6 +60,22 @@ async function getCollection(entry,lang,code){
  if(!response.ok)throw Error("HTTP "+response.status);
  return parse(await response.json(),pub,cat,lang,code);
 }
+// Discover the official music-video category and explicitly named convention subcategories.
+async function conventionFallback(lang,code){
+ const root="https://b.jw-cdn.org/apis/mediator/v1/categories/"+code+"/";
+ async function get(k){const r=await fetch(root+encodeURIComponent(k)+"?detailed=1",{headers:{Accept:"application/json"},cf:{cacheEverything:true,cacheTtl:3600}});if(!r.ok)throw Error("HTTP "+r.status);return (await r.json()).category||{};}
+ const c=await get("VODMusicVideos"),groups=(c.subcategories||[]).filter(g=>g.key&&(/convention|congress/i.test(g.key+" "+g.name+" "+g.title))).slice(0,4);
+ const sections=[c];for(const g of groups){try{sections.push(await get(g.key));}catch{}}
+ const out=[];
+ for(const section of sections)for(const m of section.media||[]){
+  const k=String(m.languageAgnosticNaturalKey||"");const title=String(m.title||"");
+  if(!k||!conventionMusicTitle(title)||!(/jwbcov|co-r\d|wpc|convention|congresso/i.test(k+" "+title)||groups.some(g=>g.key===section.key)))continue;
+  const files=(m.files||[]).filter(f=>!f.subtitled&&safeMedia(f.progressiveDownloadURL)&&/\.mp4(?:\?|$)/i.test(f.progressiveDownloadURL));
+  const fs=files.map(f=>({title,track:1,frameHeight:f.frameHeight,label:f.label,subtitles:f.subtitles,file:{url:f.progressiveDownloadURL,modifiedDatetime:m.firstPublished}}));
+  if(fs.length){const rows=parse({files:{[code]:{MP4:fs}}},"convention-"+k,"conventions",lang,code);for(const t of rows)out.push(t);}
+ }
+ return out;
+}
 export async function onRequestGet({request}){
  const lang=new URL(request.url).searchParams.get("lang")||"pt-BR";
  const code=Object.hasOwn(languages,lang)?languages[lang]:null;
@@ -74,5 +90,6 @@ export async function onRequestGet({request}){
    catch(e){errors.push({collection:entry[0],message:String(e.message||e)});}
   }));
  }
+ if(["T","LSB","E"].includes(code)&&!tracks.some(t=>t.category==="conventions")){try{tracks.push(...await conventionFallback(lang,code));}catch(e){errors.push({collection:"convention-music",message:String(e.message||e)});}}
  return Response.json({tracks,errors,language:lang,source:"https://www.jw.org/pt/biblioteca/musicas-canticos/"},{status:tracks.length?200:502,headers:{"Cache-Control":errors.length?"no-store":"public, max-age=3600"}});
 }
