@@ -192,3 +192,28 @@ Execute `family-devices-schema.sql` no console do D1 `family-media-remote`, depo
 - A fila e a pesquisa avançada continuam na página de controle remoto com pareamento individual; esta versão da central cobre os comandos básicos e retomada individual. Limite de 30 aparelhos por biblioteca. O polling adicional consome requisições Pages Functions e operações D1.
 
 Testes: sintaxe dos scripts e referências DOM; validação de comandos/IDs de mídia; fixtures SQLite para isolamento entre famílias, filtro online/autorizado, exclusão de comandos pendentes, consumo único, revogação e upsert. Não houve teste ponta a ponta em D1 de produção, webOS ou iPhone; a migração SQL deve ser executada e o resultado verificado nesses aparelhos.
+
+
+## v1.5 — Rotinas familiares
+
+A home tem a seção **Rotinas da família**, com quatro modelos editáveis, inicialmente sem horários ativos:
+
+| Rotina | Conteúdo | Volume inicial | Limite de duração |
+| --- | --- | --- | --- |
+| Bom dia | Adoração matinal em inglês com CC em português quando disponível | 45% | Sem temporizador (um programa) |
+| Momento infantil | Vídeos musicais infantis | 35% | 30 min |
+| Adoração em família | Filmes e dramas em português | 45% | 60 min |
+| Hora de dormir | Instrumentais/áudio suave | 20% | 30 min |
+
+Em **Personalizar**, crie, edite, exclua e execute até 20 rotinas. Escolha playlist ou coleção espiritual, volume do player, temporizador (15/30/45/60/90/120 min ou desativado), destino local, aparelho específico autorizado ou todos autorizados. Programas têm seleção independente de idioma de áudio e legenda; escolhem o primeiro vídeo ainda não marcado como assistido entre os mais recentes, ou o mais recente se todos estiverem assistidos. Uma rotina de programa reproduz um único vídeo, enquanto a musical usa repetição contínua até o temporizador ou parada manual. Volume e idiomas passam a ser preferências atuais do aparelho de reprodução. A central Minha casa também tem atalho para as rotinas.
+
+O envio remoto usa um único comando validado no endpoint `family-devices` e as tabelas da v1.4.1. **Nenhuma tabela, binding ou configuração Cloudflare adicional** é necessária. Rotinas locais funcionam sem biblioteca familiar; destinos remotos dependem da biblioteca e do consentimento de cada aparelho. Destino remoto fica associado à biblioteca em que foi escolhido. Não são enviadas URLs nem mídia.
+
+### Horários
+
+- Ative explicitamente um horário e selecione todos os dias, dias úteis ou fim de semana. O horário é o do navegador que guarda a rotina. Rotinas e horários são armazenados localmente, não sincronizados na biblioteca nesta versão.
+- O navegador verifica a cada 15 segundos enquanto visível, com tolerância de 90 segundos a partir do horário. Registra a data antes de disparar, inclusive se a execução falhar, para evitar repetir a mesma rotina no dia. A checagem local é de melhor esforço entre abas: use apenas um navegador/aba como responsável por cada agendamento remoto; não há trava distribuída.
+- Por padrão não substitui mídia carregada (mesmo pausada) ou outra rotina em preparação. A substituição pode ser autorizada explicitamente na edição. Uma execução manual local permite confirmação para substituir. Não há repetição automática de um disparo que perdeu a janela, falhou ou encontrou o destino ocupado.
+- Não liga a TV nem funciona com o navegador fechado ou suspenso. A reprodução automática depende das permissões e limitações do navegador; comandos remotos precisam de aparelho online, com Family Media aberto e autorização ativa. O temporizador para o player, não desliga fisicamente o aparelho. Não é um serviço de agendamento em nuvem.
+
+Testes sintéticos: validação de comando individual/coletivo, fontes oficiais permitidas, volume, idiomas, calendário de dias úteis/fim de semana, janela de disparo, deduplicação diária, sintaxe JavaScript e referências DOM. O funcionamento ponta a ponta no D1/webOS/iPhone e a reprodução real no horário continuam pendentes de teste no aparelho.
