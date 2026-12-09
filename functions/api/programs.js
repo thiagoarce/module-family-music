@@ -36,6 +36,6 @@ export async function onRequestGet({request}){const p=new URL(request.url).searc
  const videoJob=getLang(lang),ptJob=getLang("pt-BR").catch(()=>null),capJob=caption==="off"?Promise.resolve(null):getLang(caption).catch(()=>null);
  const [video,pt,cap]=await Promise.all([videoJob,ptJob,capJob]);
  const tracks=mapItems(video.items,pt?.items||[],lang,group,caption,cap?.items||[]);
- return Response.json({tracks,partial:video.partial||!!pt?.partial||!!cap?.partial||!pt||(!cap&&caption!=="off"),language:lang,caption,group},{headers:{"Cache-Control":"public, max-age=900"}});
+ const partial=video.partial||!!pt?.partial||!!cap?.partial||!pt||(!cap&&caption!=="off");return Response.json({tracks,partial,language:lang,caption,group},{headers:{"Cache-Control":partial?"no-store":"public, max-age=900"}});
  }catch(e){return Response.json({error:String(e.message||e)},{status:502,headers:{"Cache-Control":"no-store"}});}
 }

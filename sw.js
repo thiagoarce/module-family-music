@@ -1,7 +1,7 @@
-/* Family Media v1.9.6: cache only public app shell, never user data or media. */
-const CACHE="family-media-shell-v196";
+/* Family Media v1.9.7: cache only public app shell, never user data or media. */
+const RELEASE="1.9.7", CACHE="family-media-shell-v197";
 const PREFIX="family-media-shell-";
-const STATIC=["/","/remote.html","/qr-local.js","/family-sync-core.js?v=14","/pwa.js?v=196","/manifest.webmanifest","/icons/family-180.png","/icons/family-192.png","/icons/family-512.png"];
+const STATIC=["/","/remote.html","/qr-local.js","/family-sync-core.js?v=14","/pwa.js?v=197","/manifest.webmanifest","/icons/family-180.png","/icons/family-192.png","/icons/family-512.png"];
 const PAGES=new Map([["/","/"],["/index.html","/"],["/remote.html","/remote.html"],["/remote","/remote.html"]]);
 const ASSETS=new Set(STATIC.filter(x=>x!=="/"&&x!=="/remote.html"));
 function cacheKey(request,origin){
@@ -11,7 +11,9 @@ function cacheKey(request,origin){
  if(request.mode==="navigate")return !url.search&&PAGES.has(url.pathname)?PAGES.get(url.pathname):"";
  return ASSETS.has(url.pathname+url.search)?url.pathname+url.search:"";
 }
-self.addEventListener("install",event=>{event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(STATIC.map(path=>new Request(path,{cache:"reload",credentials:"omit"})))));});
+function isShell(key){return key==="/"||key==="/remote.html";}
+async function matchesRelease(response){if(!response||!response.ok)return false;try{return (await response.clone().text()).includes('<meta name="family-media-version" content="'+RELEASE+'">');}catch{return false;}}
+self.addEventListener("install",event=>{event.waitUntil((async()=>{const cache=await caches.open(CACHE);await cache.addAll(STATIC.map(path=>new Request(path,{cache:"reload",credentials:"omit"})));for(const path of ["/","/remote.html"]){if(!await matchesRelease(await cache.match(path))){await caches.delete(CACHE);throw Error("Inconsistent app shell release");}}})());});
 // Don't replace a running player's worker automatically.
 self.addEventListener("activate",event=>{event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith(PREFIX)&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));});
 self.addEventListener("message",event=>{if(event.data&&event.data.type==="ACTIVATE_FAMILY_UPDATE")self.skipWaiting();});
@@ -22,7 +24,7 @@ self.addEventListener("fetch",event=>{
   const cache=await caches.open(CACHE);
   try{
    const res=await fetch(event.request);
-   if(res.ok&&res.type!=="opaque"&&!res.redirected){try{await cache.put(key,res.clone());}catch{}}
+   if(res.ok&&res.type!=="opaque"&&!res.redirected&&(!isShell(key)||await matchesRelease(res))){try{await cache.put(key,res.clone());}catch{}}
    if(res.status>=500){const saved=await cache.match(key);if(saved)return saved;}
    return res;
   }catch(e){
