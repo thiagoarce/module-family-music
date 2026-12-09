@@ -8,7 +8,7 @@ Player doméstico independente, pensado para o navegador de Smart TVs LG/webOS, 
 - Cloudflare Pages: conecte este repositório; framework None, sem build command, output directory `.` (raiz). Configure acesso privado (Cloudflare Access) se for conectar fontes pessoais. O código pode ser público; não publique catálogos privados, tokens ou mídias.
 - Na LG: abra o endereço no navegador, adicione aos favoritos, escolha uma playlist com o controle remoto e pressione OK. A primeira reprodução pode exigir uma ação manual.
 
-## Estado da v0.1
+## Estado da v0.2
 
 - 12 presets: misturado, clipes, infantil, áudio, multilíngue, dormir, cânticos, favoritas, lançamentos, vídeos, internacional e trilhas.
 - Filtros por categoria, idioma e formato; filas aleatórias, alfabéticas, recentes e alternadas por idioma.
@@ -17,7 +17,7 @@ Player doméstico independente, pensado para o navegador de Smart TVs LG/webOS, 
 - Navegação direcional para TVs; fallback quando autoplay/tela cheia não for suportado.
 - Sem analytics, dependências externas ou cópias de mídias no repositório.
 
-**Limitação importante:** o catálogo inicia vazio. A versão pública não inclui coletor específico do JW.ORG nem catálogo automático desse site. Os termos oficiais permitem uso pessoal e não comercial de mídias, mas restringem distribuição de ferramentas especificamente destinadas a extrair dados e a redistribuição de conteúdo. Consulte https://www.jw.org/pt/termos-de-uso/ antes de integrar qualquer fonte; a biblioteca oficial está em https://www.jw.org/pt/biblioteca/musicas-canticos/. Use arquivos obtidos legitimamente ou um feed autorizado, sem redistribuir o conteúdo. Não há associação oficial com o site.
+**Catálogo v0.2:** a função Pages `/api/catalog?lang=pt-BR` consulta somente os links de download publicados pelo site oficial, com lista fixa de 12 coleções, e retorna referências MP3/MP4. O navegador carrega português no início e idiomas adicionais sob demanda. Nenhum áudio ou vídeo é armazenado ou servido pelo projeto. Uso pessoal e não comercial; não redistribua mídias. Consulte https://www.jw.org/pt/termos-de-uso/. A integração não é oficial e a reprodução na LG ainda precisa de validação. Datas são de modificação dos arquivos, não necessariamente de lançamento.
 
 ## Formato de catálogo
 
@@ -47,7 +47,7 @@ Atualizar catálogo agrega referências; para remover entradas desatualizadas, l
 ## Próximos passos
 
 1. Validar player no modelo real da LG, H.264/AAC e MP3, foco por controle remoto, autoplay após ended e comportamento do modo tela cheia.
-2. Definir provedor de catálogo autorizado (contrato JSON, deduplicação, idiomas, datas, formatos, cache e atualização); não implementar scraping específico em código público sem autorização.
+2. Validar o retorno real do serviço de download, cobertura de coleções e idiomas, disponibilidade dos formatos e cache; não rastrear páginas nem redistribuir mídia.
 3. Adicionar persistência de preferências completas e restauração de fila; gerenciamento/remoção de playlists e referências individuais; modo tela preta integral.
 4. Adicionar pareamento privado TV/celular via Cloudflare Worker/Durable Objects, com autenticação, expiração e comandos limitados.
 5. Testes automatizados de filtros, alternância, repetição, falhas e normalização; testes reais de reprodução em webOS e Safari.
@@ -63,3 +63,7 @@ Atualizar catálogo agrega referências; para remover entradas desatualizadas, l
 ## Teste manual
 
 Importe dois arquivos próprios de áudio e dois vídeos, em categorias/idiomas diferentes. Teste modo misto, áudio e vídeo; confira avanço automático, fim sem repetição, repetição contínua, favorita, playlist multilíngue, timer e recarga. Verifique também URL inválida, feed indisponível e autoplay bloqueado. Os testes em hardware LG ainda não foram realizados.
+
+## Catálogo integrado
+
+A função Pages usa os endereços de download publicados em https://www.jw.org/pt/biblioteca/musicas-canticos/. O serviço devolve referências para arquivos públicos; a TV toca diretamente do CDN. O formato de vídeo prefere 480p e depois 720p e 360p. Português, inglês, espanhol, francês, italiano, japonês, coreano e alemão são opções iniciais, sujeitas à disponibilidade da fonte. As coleções ficam limitadas às listadas na função. A atualização preserva referências antigas se houver falhas. Teste de parser com dados sintéticos e URL simulada passou; o endpoint em produção não foi verificado. Para uso local com a função, use Wrangler Pages Dev, não apenas o servidor Python.
