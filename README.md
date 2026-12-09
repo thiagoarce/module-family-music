@@ -217,3 +217,21 @@ O envio remoto usa um único comando validado no endpoint `family-devices` e as 
 - Não liga a TV nem funciona com o navegador fechado ou suspenso. A reprodução automática depende das permissões e limitações do navegador; comandos remotos precisam de aparelho online, com Family Media aberto e autorização ativa. O temporizador para o player, não desliga fisicamente o aparelho. Não é um serviço de agendamento em nuvem.
 
 Testes sintéticos: validação de comando individual/coletivo, fontes oficiais permitidas, volume, idiomas, calendário de dias úteis/fim de semana, janela de disparo, deduplicação diária, sintaxe JavaScript e referências DOM. O funcionamento ponta a ponta no D1/webOS/iPhone e a reprodução real no horário continuam pendentes de teste no aparelho.
+
+
+## v1.6 — Aplicativo instalável (PWA)
+
+O Family Media agora possui manifesto, nome e ícones PNG próprios (180, 192 e 512 px), abertura independente (`standalone`) e atalhos de instalação para Minha casa, Rotinas, Programas e Controle remoto, quando suportados pelo sistema. A interface do navegador e a experiência da LG permanecem disponíveis; não é preciso reinstalar na TV nem alterar D1, bindings ou Cloudflare Pages.
+
+### Instalar no celular
+- **iPhone:** abra o endereço principal no Safari, Compartilhar → Adicionar à Tela de Início → Abrir como App da Web (se exibido) → Adicionar. Abra o ícone Family Media.
+- **Android:** abra no Chrome, use Ajustes → Family Media no celular → Instalar (quando o navegador oferecer) ou o menu Instalar app/Adicionar à tela inicial.
+- A instalação cria um app principal. Minha casa e o controle remoto estão acessíveis pelo app; o sistema pode mostrar atalhos extras conforme suporte.
+- Alguns navegadores, especialmente no iOS, podem separar o armazenamento do app instalado do navegador. Conecte novamente a biblioteca familiar se necessário. O pareamento individual continua temporário.
+
+### Cache e atualizações
+O service worker usa rede primeiro e fallback apenas para a interface pública (HTML principal/remoto, scripts estáticos, manifesto e ícones), com lista explícita de rotas. Não intercepta API, POST, mídia externa, URLs com credenciais ou requisições Range. Dados da biblioteca permanecem no armazenamento local e D1 conforme versões anteriores; o cache não contém respostas personalizadas. Sem internet, a interface previamente instalada pode abrir; catálogo novo, vídeos, músicas remotas, legendas e comandos dependem de rede. Nenhum vídeo é baixado para reprodução offline. Navegadores de TV identificados pelo user agent não registram o worker.
+
+Quando uma nova versão do worker estiver aguardando, aparece Atualizar aplicativo. A atualização explícita avisa sobre interrupção da reprodução/pareamento temporário; o worker não usa skipWaiting automático. Ao alterar a versão da interface futuramente, incremente o identificador de cache e versões dos assets. O app não executa rotinas com a página fechada e não ganha permissão para ligar a TV por ser instalável.
+
+Testes estáticos: manifesto e ícones, rotas dos atalhos, sintaxe e referências DOM, política de cache (somente GET públicos permitidos, sem APIs/Range/URLs externas). Instalação real no iOS/Android, cache em modo avião, atualização e regressão webOS dependem de teste no ambiente publicado.

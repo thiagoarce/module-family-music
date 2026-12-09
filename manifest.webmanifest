@@ -1,0 +1,56 @@
+{
+  "id": "/",
+  "name": "Family Media",
+  "short_name": "Family Media",
+  "description": "Músicas, programas espirituais e controle dos aparelhos da família.",
+  "lang": "pt-BR",
+  "dir": "ltr",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0b111a",
+  "theme_color": "#0b111a",
+  "icons": [
+    {
+      "src": "/icons/family-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/family-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Minha casa",
+      "short_name": "Minha casa",
+      "url": "/#house",
+      "icons": [
+        {
+          "src": "/icons/family-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Rotinas familiares",
+      "short_name": "Rotinas",
+      "url": "/#routines"
+    },
+    {
+      "name": "Programas espirituais",
+      "short_name": "Programas",
+      "url": "/#programs"
+    },
+    {
+      "name": "Controle remoto",
+      "short_name": "Controle",
+      "url": "/remote.html"
+    }
+  ]
+}
