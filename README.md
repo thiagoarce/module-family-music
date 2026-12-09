@@ -132,3 +132,13 @@ O player da TV pode ser controlado por um celular através de uma sessão privad
 ### Testes
 
 Sintaxe dos scripts, IDs DOM, whitelist de comandos, sanitização do estado e matriz QR comparada com implementação de referência passaram. SQL e integração D1/Cloudflare e pareamento real iPhone–LG não foram testados na conta de produção. Não houve criação automática de banco/binding na conta Cloudflare.
+
+## v1.1 — Fila e busca pelo celular
+
+O controle remoto tem três abas: Player, Fila e Buscar. A fila mostra a faixa atual, as já reproduzidas e as próximas, com paginação de 20 itens. É possível tocar uma faixa imediatamente, mover uma faixa futura para a próxima posição, subir/descer e remover faixas futuras sem interromper a reprodução atual. A revisão da fila é validada pela TV para rejeitar comandos atrasados.
+
+A busca por título usa a biblioteca musical da TV e permite selecionar um idioma; `Todos os idiomas já carregados` busca somente nos catálogos disponíveis localmente. Uma busca por idioma específico pode carregar seu catálogo. Até 12 resultados são retornados por consulta; refine o título para encontrar outros. `Tocar a seguir` e `Fim da fila` acrescentam faixas compatíveis à fila musical em curso; `Tocar agora` substitui a fila. Programas espirituais não recebem músicas na fila por esta versão. No Multilíngue, as músicas acrescentadas manualmente ficam no ciclo atual; a composição automática continua valendo nos ciclos seguintes.
+
+O protocolo utiliza o mesmo D1 e a mesma tabela `remote_sessions`; nenhuma migração é necessária. A TV envia somente metadados limitados (título, idioma, categoria e posição na fila), sem URLs de mídia. Comandos são validados por ação, revisão e índice. O aplicativo continua com polling; alterações chegam conforme a conexão. Recarregue TV e celular e faça novo pareamento após o deploy.
+
+Testes de sintaxe, referências DOM, limites de metadados, validação de comandos, reordenação e rejeição de comandos obsoletos passaram em fixtures. Teste integrado em LG/iPhone ainda pendente.
