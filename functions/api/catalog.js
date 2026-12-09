@@ -46,7 +46,7 @@ function parse(data,pub,category,lang,code) {
    if(fmt==="MP3"&&!t.audioUrl)t.audioUrl=u;
    if(fmt==="MP4"){
     const caption=safeMedia(f.subtitles?.url);
-    if(caption&&!t.subtitleUrl)t.subtitleUrl=caption;
+    if(caption&&!t.subtitleUrl){t.subtitleUrl=caption;t.captionDuration=Number(f.duration)||0;}
     const height=Number(f.frameHeight)||parseInt(f.label,10)||0;
     if([240,360,480,720,1080,1440,2160].includes(height)&&!t.videoSources[height])t.videoSources[height]=u;
     const rank=h=>h===480?10000:h===720?9000:h===360?8000:h<=720?1000+h:500;
@@ -101,10 +101,20 @@ async function enrichMusicImages(tracks,code){
  }
  for(const t of tracks){if(t.imageUrl||!t.videoUrl)continue;const k=mediaPath(t.videoUrl),title=norm(t.title);t.imageUrl=byUrl.get(k)||(!ambiguous.has(title)?byTitle.get(title):"")||"";}
 }
+// A single official publication lookup, no arbitrary URLs or title guessing.
+async function musicCaptionLookup(id,lang,code){
+ const m=/^jw:(osg|pkon|pksjj|sjjm):([1-9]\d{0,5})$/.exec(id||"");
+ if(!m||code==="LSB")return Response.json({error:"Música não suportada para correspondência de legendas."},{status:400});
+ const entry=collections.find(x=>x[0]===m[1]);
+ try{const tracks=await getCollection(entry,lang,code),t=tracks.find(t=>t.id===id&&t.language===lang&&t.videoUrl&&t.subtitleUrl);
+ return Response.json({id,language:lang,subtitleUrl:t?safeMedia(t.subtitleUrl):"",duration:t?Number(t.captionDuration)||0:0},{headers:{"Cache-Control":"public, max-age=900"}});
+ }catch(e){return Response.json({error:"Legenda indisponível."},{status:502,headers:{"Cache-Control":"no-store"}});}
+}
 export async function onRequestGet({request}){
- const lang=new URL(request.url).searchParams.get("lang")||"pt-BR";
+ const params=new URL(request.url).searchParams,lang=params.get("lang")||"pt-BR";
  const code=Object.hasOwn(languages,lang)?languages[lang]:null;
  if(!code)return Response.json({error:"Idioma não suportado."},{status:400});
+ if(params.has("captionId"))return musicCaptionLookup(params.get("captionId"),lang,code);
  const tracks=[],errors=[];
  const conventionYears=[2020,2021,2022,2023,2024,2025,2026];
  const requested=["T","LSB","E"].includes(code)?collections.concat(conventionYears.map(y=>["jwbcov"+String(y).slice(-2),"conventions",true])):collections;

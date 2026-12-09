@@ -21,7 +21,7 @@ function cleanRoutine(v){
  return {name:short(v.name,60),kind,source,minutes:v.minutes,volume:v.volume,replace:v.replace===true,audio:kind==="program"?v.audio:"pt-BR",caption:kind==="program"?v.caption:"off"};
 }
 function command(c,all){if(!c||typeof c!=="object")return null;const a=c.action,v=c.value;if(all&&!COLLECTIVE.includes(a))return null;
- if(a==="cast"){const r=ref(v);if(!r||! /^[0-9a-f]{48}$/.test(String(v.castId||"")))return null;return {action:"familyContinue",value:{...r,castId:v.castId,caption:["off","pt-BR","en","es","it","fr","de"].includes(v.caption)?v.caption:"",captionSecond:["off","pt-BR","en","es","it","fr","de"].includes(v.captionSecond)?v.captionSecond:"off",musicCC:v.musicCC===true}};}
+ if(a==="cast"){const r=ref(v);if(!r||! /^[0-9a-f]{48}$/.test(String(v.castId||"")))return null;return {action:"familyContinue",value:{...r,castId:v.castId,caption:["off","pt-BR","en","es","it","fr","de"].includes(v.caption)?v.caption:"",captionSecond:["off","pt-BR","en","es","it","fr","de"].includes(v.captionSecond)?v.captionSecond:"off",musicCC:v.musicCC===true,musicCaptionPrimary:["original","pt-BR","en","es","it","fr","de","ja","ko"].includes(v.musicCaptionPrimary)?v.musicCaptionPrimary:"original",musicCaptionSecond:["off","original","pt-BR","en","es","it","fr","de","ja","ko"].includes(v.musicCaptionSecond)?v.musicCaptionSecond:"off"}};}
  if(a==="routine"){const value=cleanRoutine(v);return value?{action:a,value}:null;}
  if(SIMPLE.includes(a))return {action:a};
  if(a==="playlist"&&PLAYLISTS.includes(v))return {action:a,value:v};
