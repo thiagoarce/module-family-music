@@ -10,6 +10,11 @@ const languages = {"pt-BR":"T",en:"E",es:"S",it:"I",fr:"F",ja:"J",ko:"KO",de:"X"
 function safeMedia(u) {
  try {const p=new URL(u);return p.protocol==="https:" && (p.hostname==="jw-cdn.org"||p.hostname.endsWith(".jw-cdn.org")) ? p.href : "";}catch{return "";}
 }
+// Use image references supplied by the official catalog only.
+function officialImage(obj){
+ const direct=[obj?.imageUrl,obj?.thumbnailUrl,obj?.thumbnail?.url,obj?.image?.url,obj?.image,obj?.thumbnail,obj?.images?.wss?.md,obj?.images?.wss?.sm,obj?.images?.lsr?.md,obj?.images?.lsr?.sm,obj?.images?.sqr?.md,obj?.images?.sqr?.sm];
+ return direct.map(safeMedia).find(Boolean)||"";
+}
 function isDescribed(f) {
  const names=[f.title,f.label,f.file?.url,f.file?.name,f.filename,f.audioTrack?.type].filter(Boolean).join(" ");
  return f.audioDescription===true||f.isAudioDescription===true||f.isAudioDescribed===true||
@@ -35,6 +40,7 @@ function parse(data,pub,category,lang,code) {
    const described=isDescribed(f);const id="jw:"+pub+":"+key+(described?":ad":"");
    let t=map.get(id);
    if(!t){t={id,title:String(f.title),category,language:lang,audioUrl:"",videoUrl:"",date:"",tags:[],audioDescription:described,height:0,videoSources:{}};map.set(id,t);}
+   const image=officialImage(f);if(image&&!t.imageUrl)t.imageUrl=image;
    const date=String(f.file?.modifiedDatetime||"").slice(0,10);
    if(date>t.date)t.date=date;
    if(fmt==="MP3"&&!t.audioUrl)t.audioUrl=u;
@@ -72,9 +78,28 @@ async function conventionFallback(lang,code){
   if(!k||!conventionMusicTitle(title)||!(/jwbcov|co-r\d|wpc|convention|congresso/i.test(k+" "+title)||groups.some(g=>g.key===section.key)))continue;
   const files=(m.files||[]).filter(f=>!f.subtitled&&safeMedia(f.progressiveDownloadURL)&&/\.mp4(?:\?|$)/i.test(f.progressiveDownloadURL));
   const fs=files.map(f=>({title,track:1,frameHeight:f.frameHeight,label:f.label,subtitles:f.subtitles,file:{url:f.progressiveDownloadURL,modifiedDatetime:m.firstPublished}}));
-  if(fs.length){const rows=parse({files:{[code]:{MP4:fs}}},"convention-"+k,"conventions",lang,code);for(const t of rows)out.push(t);}
+  if(fs.length){const rows=parse({files:{[code]:{MP4:fs}}},"convention-"+k,"conventions",lang,code);for(const t of rows){t.imageUrl=officialImage(m)||t.imageUrl||"";out.push(t);}}
  }
  return out;
+}
+// Enrich existing tracks using exact video URLs, or a unique matching title.
+async function enrichMusicImages(tracks,code){
+ const base="https://b.jw-cdn.org/apis/mediator/v1/categories/"+code+"/";
+ const rootKeys=["VODMusicVideos","VODChildren"];
+ const sections=[];
+ async function get(k){const r=await fetch(base+encodeURIComponent(k)+"?detailed=1",{headers:{Accept:"application/json"},cf:{cacheEverything:true,cacheTtl:21600}});if(!r.ok)throw Error("HTTP "+r.status);return (await r.json()).category||{};}
+ const roots=await Promise.allSettled(rootKeys.map(get));
+ for(const r of roots)if(r.status==="fulfilled")sections.push(r.value);
+ const children=[...new Set(sections.flatMap(c=>(c.subcategories||[]).filter(g=>typeof g.key==="string"&&/music|song|cantic|sing|caleb/i.test(g.key+" "+g.name)).map(g=>g.key)))].slice(0,5);
+ const subs=await Promise.allSettled(children.map(get));for(const r of subs)if(r.status==="fulfilled")sections.push(r.value);
+ const byUrl=new Map(),byTitle=new Map(),ambiguous=new Set();
+ const norm=t=>String(t||"").trim().toLowerCase().replace(/\s+/g," ");
+ const mediaPath=u=>{try{const p=new URL(u);return p.pathname.split("/").pop().replace(/_r\d+p\.mp4$/i,".mp4");}catch{return "";}};
+ for(const c of sections)for(const m of c.media||[]){const image=officialImage(m);if(!image)continue;
+  for(const f of m.files||[]){const k=mediaPath(f.progressiveDownloadURL);if(k)byUrl.set(k,image);}
+  const title=norm(m.title);if(title){if(byTitle.has(title)&&byTitle.get(title)!==image)ambiguous.add(title);else byTitle.set(title,image);}
+ }
+ for(const t of tracks){if(t.imageUrl||!t.videoUrl)continue;const k=mediaPath(t.videoUrl),title=norm(t.title);t.imageUrl=byUrl.get(k)||(!ambiguous.has(title)?byTitle.get(title):"")||"";}
 }
 export async function onRequestGet({request}){
  const lang=new URL(request.url).searchParams.get("lang")||"pt-BR";
@@ -91,5 +116,7 @@ export async function onRequestGet({request}){
   }));
  }
  if(["T","LSB","E"].includes(code)&&!tracks.some(t=>t.category==="conventions")){try{tracks.push(...await conventionFallback(lang,code));}catch(e){errors.push({collection:"convention-music",message:String(e.message||e)});}}
+ // Artwork is optional: a failed image lookup must not break playback or mark the catalog partial.
+ if(["T","LSB","E"].includes(code))try{await enrichMusicImages(tracks,code);}catch{}
  return Response.json({tracks,errors,language:lang,source:"https://www.jw.org/pt/biblioteca/musicas-canticos/"},{status:tracks.length?200:502,headers:{"Cache-Control":errors.length?"no-store":"public, max-age=3600"}});
 }
