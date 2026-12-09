@@ -150,3 +150,10 @@ A coleção e o player da TV permitem selecionar idioma do áudio e idioma da le
 O áudio é o de uma versão oficial do vídeo, não uma faixa de áudio separada. As legendas são WebVTT oficiais; para idiomas diferentes do vídeo, a API exige a mesma chave independente de idioma e duração semelhante (tolerância de dois segundos). Isso não garante sincronização perfeita. Não há tradução automática, legendas simultâneas nem garantia de disponibilidade em todos os idiomas. Música mantém o comportamento anterior. Não exige alteração de D1.
 
 Testes sintéticos de combinação de legendas, diferença de duração, desativação, troca de fontes e comandos remotos passaram. Sintaxe e referências DOM verificadas. Teste real em webOS/iPhone e cobertura do catálogo oficial ainda pendentes.
+
+## v1.3 — Interface visual para TV
+
+- Home com duas entradas principais, categorias em destaque, continuar assistindo e uma vitrine de programas com imagens oficiais quando disponíveis. Catálogo musical com cartões ilustrados e seção de clipes em destaque. Configurações e atualização manual do catálogo ficam em Ajustes.
+- Player com ícones compactos, rótulos acessíveis e dicas ao receber foco. Menu Idiomas reúne seletores de áudio e legenda; menu Mais opções reúne resolução, velocidade, histórico, reinício, tela escura, créditos e parada conforme o conteúdo. O botão Voltar fecha o menu antes de sair da tela cheia. A ocultação automática fica suspensa enquanto um menu estiver aberto.
+- Miniaturas vêm de metadados oficiais, com tentativa de correspondência por arquivo ou título único na coleção; quando indisponíveis, permanecem os cartões com ícones. Nenhum arquivo de imagem é hospedado pelo projeto. A atualização de catálogo foi versionada para receber as novas referências de arte.
+- Validados sintaxe JavaScript, IDs/referências DOM e seleção de arte por categoria. A disponibilidade real das imagens, a renderização visual e a navegação em webOS precisam ser verificadas no aparelho. Nenhuma alteração de configuração no Cloudflare D1.
