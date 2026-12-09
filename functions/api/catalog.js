@@ -32,6 +32,8 @@ function parse(data,pub,category,lang,code) {
    if(date>t.date)t.date=date;
    if(fmt==="MP3"&&!t.audioUrl)t.audioUrl=u;
    if(fmt==="MP4"){
+    const caption=safeMedia(f.subtitles?.url);
+    if(caption&&!t.subtitleUrl)t.subtitleUrl=caption;
     const height=Number(f.frameHeight)||parseInt(f.label,10)||0;
     const rank=h=>h===480?10000:h===720?9000:h===360?8000:h<=720?1000+h:500;
     if(!t.videoUrl||rank(height)>rank(t.height)){t.videoUrl=u;t.height=height;}
