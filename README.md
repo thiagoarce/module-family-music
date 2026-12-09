@@ -235,3 +235,12 @@ O service worker usa rede primeiro e fallback apenas para a interface pública (
 Quando uma nova versão do worker estiver aguardando, aparece Atualizar aplicativo. A atualização explícita avisa sobre interrupção da reprodução/pareamento temporário; o worker não usa skipWaiting automático. Ao alterar a versão da interface futuramente, incremente o identificador de cache e versões dos assets. O app não executa rotinas com a página fechada e não ganha permissão para ligar a TV por ser instalável.
 
 Testes estáticos: manifesto e ícones, rotas dos atalhos, sintaxe e referências DOM, política de cache (somente GET públicos permitidos, sem APIs/Range/URLs externas). Instalação real no iOS/Android, cache em modo avião, atualização e regressão webOS dependem de teste no ambiente publicado.
+
+
+## v1.6.1 — Reproduzir em
+
+No celular, tocar um cartão de programa, clipe em destaque, histórico ou item da biblioteca abre o seletor de destino, com **Este aparelho** e os aparelhos autorizados online na mesma biblioteca familiar. A TV mantém o fluxo de reprodução direta pelo catálogo. O player possui um botão explícito **Reproduzir em** também durante a reprodução. Não é necessário que o celular esteja registrado como aparelho receptor.
+
+A seleção local conserva a fila original do catálogo. A seleção remota envia a referência oficial de uma única mídia, idioma e posição, modo áudio/vídeo e preferência de legenda; o destino consulta seu próprio catálogo. Se já estiver tocando, a origem pode ser pausada somente após o destino confirmar a reprodução da mesma mídia com identificador único do envio, posição compatível e duração correspondente. Fechar o seletor ou mudar de mídia cancela a espera pela confirmação, não o comando já enviado. Se o destino não confirmar em aproximadamente um minuto, ou precisar reiniciar por incompatibilidade, a origem permanece. Reprodução automática pode ser bloqueada pelo navegador. Arquivos locais não são transferidos; o seletor permite reprodução local mesmo sem biblioteca vinculada.
+
+Sem novas tabelas ou bindings. O cache PWA foi versionado para v1.6.1. Testes sintéticos da validação do comando individual, bloqueio de destino coletivo/IDs não oficiais, identificação do recibo e sintaxe/referências DOM; confirmação real entre iPhone e LG ainda depende de teste no ambiente publicado.
