@@ -109,3 +109,26 @@ A função Pages usa os endereços de download publicados em https://www.jw.org/
 - Catálogos de música e programas expõem as resoluções de vídeo publicadas pela fonte (240p a 2160p, quando existentes). Preferência padrão 480p, alterável em Ajustes. O botão de qualidade do player percorre as versões disponíveis; a troca preserva posição e intenção de pausa/reprodução após carregar os metadados. A seleção utiliza a maior resolução disponível que não excede a preferência ou a menor disponível se todas forem maiores. Em caso de erro de mídia, tenta a referência padrão antes de avançar. Não há adaptação automática à banda nem transcodificação.
 - Programas espirituais: voltar/avançar 10 segundos e velocidade de 0,75×, 1×, 1,25×, 1,5×, 1,75× e 2×. Música permanece em 1×. Preferências locais persistidas. A disponibilidade e velocidade real dependem dos arquivos e do navegador webOS.
 - Cache de catálogo musical invalidado para carregar as referências de resolução. Testes de sintaxe, IDs DOM, seleção e fallback de resolução, e fixtures de ambos os catálogos passaram. Troca de resolução, retomada e playbackRate ainda não verificados em navegador real; não há confirmação de que existam vídeos 4K. Legendas simultâneas em dois idiomas e controle remoto pelo celular ficam para próximas versões.
+
+## v1.0 — Controle pelo celular
+
+O player da TV pode ser controlado por um celular através de uma sessão privada, sem aplicativos nativos e sem hospedar mídia. O backend usa Pages Functions e um banco Cloudflare D1 exclusivo para sessões. O uso é opcional: sem a configuração, músicas e programas continuam funcionando e o pareamento mostra uma mensagem de configuração pendente.
+
+### Configurar (uma vez)
+
+1. No Cloudflare Dashboard, abra **Storage & databases → D1 SQL Database** e crie `family-media-remote`.
+2. Abra o banco e, na aba **Console**, execute o conteúdo de [`remote-schema.sql`](./remote-schema.sql). Confirme que a tabela `remote_sessions` foi criada.
+3. Em **Workers & Pages → module-family-music → Settings → Bindings → Add**, selecione **D1 database**, nome da variável `REMOTE_DB`, banco `family-media-remote`. Configure o ambiente de produção; preview é opcional e preferencialmente usa outro banco.
+4. Salve e faça um novo deploy da branch `main` para aplicar o binding. Documentação oficial: https://developers.cloudflare.com/pages/functions/bindings/#d1-databases.
+5. Na TV, abra a home, clique **Celular → Gerar código**. Escaneie o QR ou abra https://module-family-music.pages.dev/remote.html e digite o código de 12 caracteres. Confirme Conectar no telefone.
+
+### Funcionalidade
+
+- Pausar/reproduzir, anterior/próxima, parar, posição, CC, favorito, qualidade, modo tela cheia e ±10 segundos em programas. Escolher playlists musicais predefinidas. Volume do elemento HTML5 quando suportado, não volume físico nem energia da TV. A seleção individual de programas pelo celular ainda não existe.
+- Estado atual e próxima faixa na tela do celular. Polling de ~2,5–3 segundos quando em primeiro plano; progresso atualizado periodicamente. Só funciona com a página na TV aberta e online; o webOS pode bloquear reprodução sem interação local ou suspender a página. O modo teatro CSS continua disponível quando Fullscreen API exigir gesto local.
+- QR gerado no próprio navegador, sem serviço externo. Código aleatório de 12 caracteres, de uso único e válido por 10 minutos; sessão de até 4 horas. Tokens aleatórios de 192 bits, hashes SHA-256 no D1, sem credenciais no QR após pareamento. A TV mantém seu token em memória; recarregar exige novo pareamento. O telefone guarda seu token apenas na sessão do navegador. Encerrar remove a sessão. Sessões expiradas são removidas na próxima criação e ficam inacessíveis imediatamente ao expirar. Nenhuma URL de mídia ou histórico completo é enviada ao D1.
+- Comandos aceitos por whitelist e consumidos uma única vez pela TV; um comando por vez. Não há garantia de execução se a rede falhar após consumo. A sessão não equivale a autenticação de conta. Em uso público amplo, configure rate limiting/controle de acesso para o endpoint de criação; o projeto é destinado a uso doméstico. Monitorar quotas de Pages Functions e D1.
+
+### Testes
+
+Sintaxe dos scripts, IDs DOM, whitelist de comandos, sanitização do estado e matriz QR comparada com implementação de referência passaram. SQL e integração D1/Cloudflare e pareamento real iPhone–LG não foram testados na conta de produção. Não houve criação automática de banco/binding na conta Cloudflare.
