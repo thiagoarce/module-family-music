@@ -1,0 +1,59 @@
+// Public download-link service only; never proxy or store audio/video bytes.
+const collections = [
+ ["osg","clips",true],["pkon","children",true],["pksjj","children",true],
+ ["sjjm","vocals",true],["sjjc","vocals",false],["sjji","instrumental",false],
+ ["imc","international",false],["gnjst1","soundtrack",false],
+ ["gnjst2","soundtrack",false],["gnjst3","soundtrack",false],
+ ["cywst","soundtrack",false],["snv","vocals",false]
+];
+const languages = {"pt-BR":"T",en:"E",es:"S",it:"I",fr:"F",ja:"J",ko:"KO",de:"X"};
+function safeMedia(u) {
+ try {const p=new URL(u);return p.protocol==="https:" && (p.hostname==="jw-cdn.org"||p.hostname.endsWith(".jw-cdn.org")) ? p.href : "";}catch{return "";}
+}
+function parse(data,pub,category,lang,code) {
+ const files=data.files?.[code]||{};
+ const map=new Map();
+ for(const fmt of ["MP3","MP4"]){
+  for(const f of Array.isArray(files[fmt])?files[fmt]:[]){
+   const u=safeMedia(f.file?.url);
+   if(!u||f.subtitled||!f.title)continue;
+   const number=Number(f.track);
+   const key=number>0?String(number):f.docid>0?"doc-"+f.docid:"title-"+f.title;
+   const id="jw:"+pub+":"+key;
+   let t=map.get(id);
+   if(!t){t={id,title:String(f.title),category,language:lang,audioUrl:"",videoUrl:"",date:"",tags:[],height:0};map.set(id,t);}
+   const date=String(f.file?.modifiedDatetime||"").slice(0,10);
+   if(date>t.date)t.date=date;
+   if(fmt==="MP3"&&!t.audioUrl)t.audioUrl=u;
+   if(fmt==="MP4"){
+    const height=Number(f.frameHeight)||parseInt(f.label,10)||0;
+    const rank=h=>h===480?10000:h===720?9000:h===360?8000:h<=720?1000+h:500;
+    if(!t.videoUrl||rank(height)>rank(t.height)){t.videoUrl=u;t.height=height;}
+   }
+  }
+ }
+ return [...map.values()].map(({height,...t})=>t);
+}
+async function getCollection(entry,lang,code){
+ const [pub,cat,video]=entry;
+ const endpoint=new URL("https://b.jw-cdn.org/apis/pub-media/GETPUBMEDIALINKS");
+ endpoint.search=new URLSearchParams({alllangs:"0",fileformat:video?"MP3,AAC,M4V,MP4,3GP":"MP3,AAC",langwritten:code,output:"html",pub,txtCMSLang:code}).toString();
+ const response=await fetch(endpoint,{headers:{Accept:"application/json"},cf:{cacheEverything:true,cacheTtl:21600}});
+ if(response.status===404)return [];
+ if(!response.ok)throw Error("HTTP "+response.status);
+ return parse(await response.json(),pub,cat,lang,code);
+}
+export async function onRequestGet({request}){
+ const lang=new URL(request.url).searchParams.get("lang")||"pt-BR";
+ const code=Object.hasOwn(languages,lang)?languages[lang]:null;
+ if(!code)return Response.json({error:"Idioma não suportado."},{status:400});
+ const tracks=[],errors=[];
+ // Small batches avoid bursts; no crawler, no arbitrary URLs.
+ for(let i=0;i<collections.length;i+=3){
+  await Promise.all(collections.slice(i,i+3).map(async entry=>{
+   try{tracks.push(...await getCollection(entry,lang,code));}
+   catch(e){errors.push({collection:entry[0],message:String(e.message||e)});}
+  }));
+ }
+ return Response.json({tracks,errors,language:lang,source:"https://www.jw.org/pt/biblioteca/musicas-canticos/"},{status:tracks.length?200:502,headers:{"Cache-Control":errors.length?"no-store":"public, max-age=3600"}});
+}
