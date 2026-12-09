@@ -16,6 +16,12 @@ function isDescribed(f) {
  /audio[\s_-]*descri|audiodescri|descri[cç][aã]o[\s_-]*(?:de[\s_-]*)?[aá]udio|descri[cç][oõ]es[\s_-]*[aá]udio|audiodescripci|descripci[oó]n[\s_-]*de[\s_-]*audio|audiodeskription|audiodescrizione|audiodescription/i.test(names)||
  /(?:^|[_-])(?:ad|audiodesc)(?=[_.-]|$)/i.test(String(f.file?.url||"").split("?")[0].split("/").pop());
 }
+// The convention video publications also contain talks and other material.
+// Accept only explicit music-presentation titles; never guess track numbers.
+function conventionMusicTitle(title){
+ const t=String(title||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[–—]/g,"-");
+ return /(?:music[-\s]+video\s+presentation|musical\s+presentation|apresentacao\s+(?:de\s+)?(?:video\s+)?musical|programa\s+musical|apresentacao\s+musical\s+em\s+video)/.test(t);
+}
 function parse(data,pub,category,lang,code) {
  const files=data.files?.[code]||{};
  const map=new Map();
@@ -23,6 +29,7 @@ function parse(data,pub,category,lang,code) {
   for(const f of Array.isArray(files[fmt])?files[fmt]:[]){
    const u=safeMedia(f.file?.url);
    if(!u||f.subtitled||!f.title)continue;
+   if(category==="conventions"&&(fmt!=="MP4"||!conventionMusicTitle(f.title)))continue;
    const number=Number(f.track);
    const key=number>0?String(number):f.docid>0?"doc-"+f.docid:"title-"+f.title;
    const described=isDescribed(f);const id="jw:"+pub+":"+key+(described?":ad":"");
@@ -47,7 +54,7 @@ async function getCollection(entry,lang,code){
  const [pub,cat,video]=entry;
  if(code==="LSB"&&!video)return [];
  const endpoint=new URL("https://b.jw-cdn.org/apis/pub-media/GETPUBMEDIALINKS");
- endpoint.search=new URLSearchParams({alllangs:"0",fileformat:code==="LSB"?"MP4,M4V":video?"MP3,AAC,M4V,MP4,3GP":"MP3,AAC",langwritten:code,output:"html",pub,txtCMSLang:code}).toString();
+ endpoint.search=new URLSearchParams({alllangs:"0",fileformat:cat==="conventions"?"MP4":code==="LSB"?"MP4,M4V":video?"MP3,AAC,M4V,MP4,3GP":"MP3,AAC",langwritten:code,output:"html",pub,txtCMSLang:code}).toString();
  const response=await fetch(endpoint,{headers:{Accept:"application/json"},cf:{cacheEverything:true,cacheTtl:21600}});
  if(response.status===404)return [];
  if(!response.ok)throw Error("HTTP "+response.status);
@@ -58,9 +65,11 @@ export async function onRequestGet({request}){
  const code=Object.hasOwn(languages,lang)?languages[lang]:null;
  if(!code)return Response.json({error:"Idioma não suportado."},{status:400});
  const tracks=[],errors=[];
+ const conventionYears=[2020,2021,2022,2023,2024,2025,2026];
+ const requested=["T","LSB","E"].includes(code)?collections.concat(conventionYears.map(y=>["jwbcov"+String(y).slice(-2),"conventions",true])):collections;
  // Small batches avoid bursts; no crawler, no arbitrary URLs.
- for(let i=0;i<collections.length;i+=3){
-  await Promise.all(collections.slice(i,i+3).map(async entry=>{
+ for(let i=0;i<requested.length;i+=3){
+  await Promise.all(requested.slice(i,i+3).map(async entry=>{
    try{tracks.push(...await getCollection(entry,lang,code));}
    catch(e){errors.push({collection:entry[0],message:String(e.message||e)});}
   }));
