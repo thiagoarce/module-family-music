@@ -1,0 +1,65 @@
+# Family Music
+
+Player doméstico independente, pensado para o navegador de Smart TVs LG/webOS, celular e computador. HTML/CSS/JavaScript sem dependências, servidor de mídia ou build.
+
+## Executar
+
+- Local: execute `python3 -m http.server 8080` na raiz e abra http://localhost:8080.
+- Cloudflare Pages: conecte este repositório; framework None, sem build command, output directory `.` (raiz). Configure acesso privado (Cloudflare Access) se for conectar fontes pessoais. O código pode ser público; não publique catálogos privados, tokens ou mídias.
+- Na LG: abra o endereço no navegador, adicione aos favoritos, escolha uma playlist com o controle remoto e pressione OK. A primeira reprodução pode exigir uma ação manual.
+
+## Estado da v0.1
+
+- 12 presets: misturado, clipes, infantil, áudio, multilíngue, dormir, cânticos, favoritas, lançamentos, vídeos, internacional e trilhas.
+- Filtros por categoria, idioma e formato; filas aleatórias, alfabéticas, recentes e alternadas por idioma.
+- Favoritas e playlists personalizadas persistidas no navegador; temporizador, fila, avançar/voltar, reprodução contínua e tela escura na área de áudio.
+- Importação de MP3/MP4 locais por sessão e de referências JSON por arquivo, texto ou URL HTTPS com CORS.
+- Navegação direcional para TVs; fallback quando autoplay/tela cheia não for suportado.
+- Sem analytics, dependências externas ou cópias de mídias no repositório.
+
+**Limitação importante:** o catálogo inicia vazio. A versão pública não inclui coletor específico do JW.ORG nem catálogo automático desse site. Os termos oficiais permitem uso pessoal e não comercial de mídias, mas restringem distribuição de ferramentas especificamente destinadas a extrair dados e a redistribuição de conteúdo. Consulte https://www.jw.org/pt/termos-de-uso/ antes de integrar qualquer fonte; a biblioteca oficial está em https://www.jw.org/pt/biblioteca/musicas-canticos/. Use arquivos obtidos legitimamente ou um feed autorizado, sem redistribuir o conteúdo. Não há associação oficial com o site.
+
+## Formato de catálogo
+
+O feed retorna um array ou objeto com a propriedade `tracks`:
+
+```json
+{
+  "tracks": [
+    {
+      "id": "musica-001",
+      "title": "Exemplo de faixa própria",
+      "language": "pt-BR",
+      "category": "children",
+      "audioUrl": "https://example.com/audio.mp3",
+      "videoUrl": "https://example.com/video.mp4",
+      "date": "2026-12-09",
+      "tags": ["calm"]
+    }
+  ]
+}
+```
+
+URLs do exemplo são ilustrativas e não são arquivos reais. Pelo menos um formato é obrigatório. ID estável e idioma identificam a faixa; versões em idiomas diferentes não são deduplicadas entre si. Categorias: clips, children, vocals, instrumental, soundtrack, international, other. Idiomas: códigos BCP 47 recomendados (pt-BR, en, es etc.). A tag calm habilita a playlist de dormir quando há áudio. Datas ISO 8601 permitem ordenar lançamentos. O modo misto prefere vídeo quando existe; o modo áudio exige URL de áudio própria, não converte MP4.
+
+Atualizar catálogo agrega referências; para remover entradas desatualizadas, limpe a biblioteca e reimporte. O feed precisa de HTTPS, CORS compatível com a origem do player e acesso autorizado. Não coloque credenciais em URLs. Arquivos locais não persistem após recarregar. Não há streaming de arquivos locais de um celular para a TV nesta versão.
+
+## Próximos passos
+
+1. Validar player no modelo real da LG, H.264/AAC e MP3, foco por controle remoto, autoplay após ended e comportamento do modo tela cheia.
+2. Definir provedor de catálogo autorizado (contrato JSON, deduplicação, idiomas, datas, formatos, cache e atualização); não implementar scraping específico em código público sem autorização.
+3. Adicionar persistência de preferências completas e restauração de fila; gerenciamento/remoção de playlists e referências individuais; modo tela preta integral.
+4. Adicionar pareamento privado TV/celular via Cloudflare Worker/Durable Objects, com autenticação, expiração e comandos limitados.
+5. Testes automatizados de filtros, alternância, repetição, falhas e normalização; testes reais de reprodução em webOS e Safari.
+
+## Critérios de aceitação para o catálogo
+
+- Carregar todas as coleções musicais pertinentes de uma fonte autorizada sem cadastrar faixa por faixa.
+- Distinguir clipes, músicas infantis, versões cantadas, instrumentais, trilhas e músicas internacionais; preservar títulos, idioma e disponibilidade real de MP3/MP4.
+- Importar múltiplos idiomas, manter IDs estáveis, não misturar idiomas em uma faixa, não duplicar versões e nunca inventar URLs.
+- Se indisponível, manter o último catálogo válido, informar erro e permitir importação manual.
+- Não copiar ou re-hospedar mídias protegidas; nenhum segredo ou catálogo pessoal em commits públicos.
+
+## Teste manual
+
+Importe dois arquivos próprios de áudio e dois vídeos, em categorias/idiomas diferentes. Teste modo misto, áudio e vídeo; confira avanço automático, fim sem repetição, repetição contínua, favorita, playlist multilíngue, timer e recarga. Verifique também URL inválida, feed indisponível e autoplay bloqueado. Os testes em hardware LG ainda não foram realizados.
