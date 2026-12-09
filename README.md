@@ -142,3 +142,11 @@ A busca por título usa a biblioteca musical da TV e permite selecionar um idiom
 O protocolo utiliza o mesmo D1 e a mesma tabela `remote_sessions`; nenhuma migração é necessária. A TV envia somente metadados limitados (título, idioma, categoria e posição na fila), sem URLs de mídia. Comandos são validados por ação, revisão e índice. O aplicativo continua com polling; alterações chegam conforme a conexão. Recarregue TV e celular e faça novo pareamento após o deploy.
 
 Testes de sintaxe, referências DOM, limites de metadados, validação de comandos, reordenação e rejeição de comandos obsoletos passaram em fixtures. Teste integrado em LG/iPhone ainda pendente.
+
+## v1.2 — Idiomas independentes nos programas espirituais
+
+A coleção e o player da TV permitem selecionar idioma do áudio e idioma da legenda separadamente: português (Brasil), inglês, espanhol, italiano, francês e alemão; a legenda também pode ficar desligada. Os mesmos seletores aparecem no controle remoto durante um programa. As preferências são salvas no aparelho da TV. A escolha de áudio na coleção determina o catálogo a carregar; no player, procura a versão correspondente do programa atual e das próximas faixas compatíveis da mesma coleção. Se a versão atual não existir, mantém a reprodução. Quando a duração difere em mais de dois segundos ou é desconhecida, a troca de idioma reinicia o vídeo; caso contrário, tenta manter a posição e pausa/reprodução. A escolha de legenda não reinicia o vídeo.
+
+O áudio é o de uma versão oficial do vídeo, não uma faixa de áudio separada. As legendas são WebVTT oficiais; para idiomas diferentes do vídeo, a API exige a mesma chave independente de idioma e duração semelhante (tolerância de dois segundos). Isso não garante sincronização perfeita. Não há tradução automática, legendas simultâneas nem garantia de disponibilidade em todos os idiomas. Música mantém o comportamento anterior. Não exige alteração de D1.
+
+Testes sintéticos de combinação de legendas, diferença de duração, desativação, troca de fontes e comandos remotos passaram. Sintaxe e referências DOM verificadas. Teste real em webOS/iPhone e cobertura do catálogo oficial ainda pendentes.
