@@ -27,7 +27,7 @@ function parse(data,pub,category,lang,code) {
    const key=number>0?String(number):f.docid>0?"doc-"+f.docid:"title-"+f.title;
    const described=isDescribed(f);const id="jw:"+pub+":"+key+(described?":ad":"");
    let t=map.get(id);
-   if(!t){t={id,title:String(f.title),category,language:lang,audioUrl:"",videoUrl:"",date:"",tags:[],audioDescription:described,height:0};map.set(id,t);}
+   if(!t){t={id,title:String(f.title),category,language:lang,audioUrl:"",videoUrl:"",date:"",tags:[],audioDescription:described,height:0,videoSources:{}};map.set(id,t);}
    const date=String(f.file?.modifiedDatetime||"").slice(0,10);
    if(date>t.date)t.date=date;
    if(fmt==="MP3"&&!t.audioUrl)t.audioUrl=u;
@@ -35,12 +35,13 @@ function parse(data,pub,category,lang,code) {
     const caption=safeMedia(f.subtitles?.url);
     if(caption&&!t.subtitleUrl)t.subtitleUrl=caption;
     const height=Number(f.frameHeight)||parseInt(f.label,10)||0;
+    if([240,360,480,720,1080,1440,2160].includes(height)&&!t.videoSources[height])t.videoSources[height]=u;
     const rank=h=>h===480?10000:h===720?9000:h===360?8000:h<=720?1000+h:500;
     if(!t.videoUrl||rank(height)>rank(t.height)){t.videoUrl=u;t.height=height;}
    }
   }
  }
- return [...map.values()].map(({height,...t})=>t);
+ return [...map.values()].map(({height,...t})=>({...t,videoHeight:height}));
 }
 async function getCollection(entry,lang,code){
  const [pub,cat,video]=entry;
