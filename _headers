@@ -1,0 +1,17 @@
+# Explicit revalidation for the application shell and worker. Media/API routes are untouched.
+/
+  Cache-Control: no-cache, must-revalidate
+/index.html
+  Cache-Control: no-cache, must-revalidate
+/remote
+  Cache-Control: no-cache, must-revalidate
+/remote.html
+  Cache-Control: no-cache, must-revalidate
+/sw.js
+  Cache-Control: no-cache, must-revalidate
+/pwa.js
+  Cache-Control: no-cache, must-revalidate
+/version.json
+  Cache-Control: no-store
+/manifest.webmanifest
+  Cache-Control: no-cache, must-revalidate
