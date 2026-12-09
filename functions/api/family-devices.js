@@ -5,14 +5,23 @@ const LANGS=["pt-BR","en","es","it","fr","ja","ko","de","bzs"];
 const GROUPS=["morning","broadcast","movies","experiences"];
 const PLAYLISTS=["all","clips","signclips","conventions","signconventions","children","audio","multi","sleep","hymns","favorites","recent","video","international","soundtrack"];
 const SIMPLE=["play","pause","next","previous","stop","fullscreen","exitFullscreen","back10","forward10","captions","favorite"];
-const COLLECTIVE=["play","pause","stop","playlist","volume"];
+const COLLECTIVE=["play","pause","stop","playlist","volume","routine"];
 function short(x,n){return typeof x==="string"?x.slice(0,n):"";}
 function number(x,max){return Number.isFinite(x)?Math.max(0,Math.min(max,x)):0;}
 function ref(s){if(!s||typeof s.id!=="string"||! /^(?:jw:|program:)[^|\x00-\x1f]{1,220}$/.test(s.id)||!LANGS.includes(s.language))return null;
  const program=s.id.startsWith("program:");if(program&&(!GROUPS.includes(s.group)||!["pt-BR","en","es","it","fr","de"].includes(s.language)))return null;
  return {id:s.id,language:s.language,group:program?s.group:"",position:number(s.position,100000),duration:number(s.duration,100000),mode:program?"video":s.mode==="audio"?"audio":"mixed",paused:s.paused===true};}
 function cleanState(s){if(!s||typeof s!=="object")return {};return {title:short(s.title,180),meta:short(s.meta,100),next:short(s.next,180),playing:s.playing===true,loaded:s.loaded===true,program:s.program===true,video:s.video===true,position:number(s.position,100000),duration:number(s.duration,100000),volume:number(s.volume,1),programAudio:short(s.programAudio,16),programCaption:short(s.programCaption,16),ref:ref(s.ref)};}
+function cleanRoutine(v){
+ if(!v||typeof v!=="object")return null;
+ const kind=v.kind,source=v.source,langs=["pt-BR","en","es","it","fr","de"];
+ if(kind==="music"&&!PLAYLISTS.includes(source)||kind==="program"&&!GROUPS.includes(source)||!["music","program"].includes(kind))return null;
+ if(!Number.isInteger(v.minutes)||![0,15,30,45,60,90,120].includes(v.minutes)||!Number.isInteger(v.volume)||v.volume<0||v.volume>100)return null;
+ if(kind==="program"&&(!langs.includes(v.audio)||!["off",...langs].includes(v.caption)))return null;
+ return {name:short(v.name,60),kind,source,minutes:v.minutes,volume:v.volume,replace:v.replace===true,audio:kind==="program"?v.audio:"pt-BR",caption:kind==="program"?v.caption:"off"};
+}
 function command(c,all){if(!c||typeof c!=="object")return null;const a=c.action,v=c.value;if(all&&!COLLECTIVE.includes(a))return null;
+ if(a==="routine"){const value=cleanRoutine(v);return value?{action:a,value}:null;}
  if(SIMPLE.includes(a))return {action:a};
  if(a==="playlist"&&PLAYLISTS.includes(v))return {action:a,value:v};
  if((a==="volume"||a==="seek")&&Number.isFinite(v)&&v>=0&&v<=1)return {action:a,value:v};
