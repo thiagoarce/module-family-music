@@ -374,3 +374,6 @@ Narração opcional por voz portuguesa instalada no aparelho (Web Speech API, lo
 
 
 Diagnóstico de áudio rev. 2: controle RTF conhecido, variantes HTML/JSON e consulta por livro bíblico, estágios de erro explícitos, redirecionamentos relatados sem segui-los, resposta UTF-8 e no-store. Não retorna conteúdo de publicação ou baixa áudio. Sem mudança do leitor.
+
+
+Diagnóstico de áudio rev. 3: `?compact=1` retorna intervalos em segundos dos marcadores oficiais do artigo e de Mateus 19:6, validados contra a duração da faixa. IDs internos de parágrafo não são tratados como números impressos. Sem alteração do player, sem download de MP3 e sem armazenamento de conteúdo. Teste sintético aprovado; validar valores reais.
