@@ -371,3 +371,6 @@ Narração opcional por voz portuguesa instalada no aparelho (Web Speech API, lo
 ### Diagnóstico de áudio de estudo
 
 `/api/study-audio-probe` consulta exclusivamente metadados públicos de Mateus 19 e do artigo 2025241, em português brasileiro, para verificar marcadores de versículos e parágrafos. Não baixa áudio, não entrega texto, não altera a reprodução. Sem mudança de versão do cliente. Verificar resposta real após deploy.
+
+
+Diagnóstico de áudio rev. 2: controle RTF conhecido, variantes HTML/JSON e consulta por livro bíblico, estágios de erro explícitos, redirecionamentos relatados sem segui-los, resposta UTF-8 e no-store. Não retorna conteúdo de publicação ou baixa áudio. Sem mudança do leitor.

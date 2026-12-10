@@ -1,7 +1,40 @@
 // Fixed public metadata diagnostic: Matthew 19 and Watchtower study article 2025241.
 // No media files downloaded or altered. No publication text returned.
-const BASE="https://b.jw-cdn.org/apis/pub-media/GETPUBMEDIALINKS?alllangs=0&fileformat=MP3&langwritten=T&output=html&txtCMSLang=T";
+const BASE="https://b.jw-cdn.org/apis/pub-media/GETPUBMEDIALINKS?";
 function shape(m){if(m==null)return {type:"absent"};if(typeof m==="string"){if(m.length<200000&&/^\s*[\[{]/.test(m)){try{return shape(JSON.parse(m));}catch{}}return {type:"string",length:m.length};}if(typeof m!=="object")return {type:typeof m};const groups=Array.isArray(m)?[["markers",m]]:Object.entries(m).filter(([k,v])=>Array.isArray(v));return {type:Array.isArray(m)?"array":"object",keys:Array.isArray(m)?[]:Object.keys(m).slice(0,25),arrays:groups.slice(0,8).map(([name,rows])=>({name,count:rows.length,samples:rows.slice(0,15).map(x=>x&&typeof x==="object"?{keys:Object.keys(x).slice(0,20),numbers:Object.fromEntries(Object.entries(x).filter(([k,v])=>typeof v==="number"&&Number.isFinite(v)).slice(0,20)),ids:Object.fromEntries(Object.entries(x).filter(([k,v])=>/^(label|type|name|id|paragraph|paragraphNumber|verse|start|duration|end)$/i.test(k)&&typeof v==="string"&&/^[\w .:#-]{1,45}$/.test(v)).slice(0,12))}:typeof x)}))};}
 function audio(u){try{const p=new URL(u);return p.protocol==="https:"&&!p.port&&!p.username&&!p.password&&(p.hostname==="jw-cdn.org"||p.hostname.endsWith(".jw-cdn.org"))&&/\.mp3$/i.test(p.pathname)?p.href:null;}catch{return null;}}
-async function inspect(query,mode){try{const r=await fetch(BASE+query,{redirect:"error",headers:{Accept:"application/json"},cf:{cacheEverything:true,cacheTtl:3600}});if(!r.ok)return {mode,status:r.status};const data=await r.json(),rows=data.files?.T?.MP3,tracks=Array.isArray(rows)?rows:[],bible=mode.startsWith("bible"),selected=tracks.filter(t=>bible?Number(t.track)===19:Number(t.docid)===2025241||/marido,?\s+honre\s+a\s+sua\s+esposa/i.test(String(t.title||"")));if(tracks.length===1&&!selected.length&&mode!=="issue")selected.push(tracks[0]);return {mode,status:r.status,trackCount:tracks.length,matches:selected.slice(0,3).map(t=>({title:String(t.title||"").slice(0,100),docid:t.docid??null,track:t.track??null,duration:t.duration??null,officialAudio:audio(t.file?.url),markerShape:shape(t.markers),fields:Object.keys(t).slice(0,50)})),trackInfo:tracks.slice(0,30).map(t=>({docid:t.docid??null,track:t.track??null,markers:t.markers==null?"absent":Array.isArray(t.markers)?"array":typeof t.markers}))};}catch{return {mode,error:"Catálogo indisponível ou formato inesperado."};}}
-export async function onRequestGet(){const results=await Promise.all([inspect("&pub=w&issue=202501","issue"),inspect("&docid=2025241","article"),inspect("&pub=nwt&booknum=40&track=19","bible-nwt"),inspect("&pub=nwtsty&booknum=40&track=19","bible-nwtsty")]);return Response.json({article:2025241,bible:"Mateus 19:6",language:"T",results},{headers:{"Cache-Control":"public, max-age=3600","X-Content-Type-Options":"nosniff"}});}
+
+const formats="PDF,EPUB,JWPUB,RTF,TXT,BRL,BES,DAISY,UPDATEPKG";
+function requestQuery(format,output,params){return "alllangs=0&fileformat="+format+"&langwritten=T&output="+output+"&"+params+"&txtCMSLang=T";}
+function safeError(e){return String(e?.message||e||"unknown").replace(/https?:\/\/\S+/g,"[url]").slice(0,140);}
+async function inspect(query,mode,control=false){
+ const result={mode,stage:"fetch"};
+ try{
+  // Match the previously successful RTF catalog request. Report redirects, never follow an arbitrary destination.
+  let r=await fetch(BASE+query,{redirect:"manual",headers:{Accept:"application/json"},cf:{cacheEverything:true,cacheTtl:3600}});
+  result.status=r.status;result.contentType=r.headers.get("Content-Type");
+  if(r.status>=300&&r.status<400){result.stage="redirect";let p;try{p=new URL(r.headers.get("Location"),BASE);}catch{}if(p)result.redirectHost=p.hostname;if(r.body)await r.body.cancel();return result;}
+  if(!r.ok){if(r.body)await r.body.cancel();return result;}
+  result.stage="body";const raw=await r.text();result.bodyLength=raw.length;
+  result.stage="json";let data;try{data=JSON.parse(raw.replace(/^\uFEFF/,""));}catch(e){result.error=safeError(e);result.bodyType=/^\s*</.test(raw)?"html-or-xml":/^\s*[\[{]/.test(raw)?"json-like":"other";return result;}
+  result.keys=Object.keys(data||{}).slice(0,20);result.languages=Object.keys(data?.files||{}).slice(0,20);result.formats=Object.keys(data?.files?.T||{}).slice(0,20);
+  if(control){result.stage="complete";result.trackCount=Array.isArray(data?.files?.T?.RTF)?data.files.T.RTF.length:0;return result;}
+  result.stage="metadata";const rows=data?.files?.T?.MP3,tracks=Array.isArray(rows)?rows:[],bible=mode.startsWith("bible"),selected=tracks.filter(t=>bible?Number(t.track)===19&&(!t.booknum||Number(t.booknum)===40):Number(t.docid)===2025241||/marido,?\s+honre\s+a\s+sua\s+esposa/i.test(String(t.title||"")));
+  result.trackCount=tracks.length;result.matches=selected.slice(0,3).map(t=>({title:String(t.title||"").slice(0,100),docid:t.docid??null,booknum:t.booknum??null,track:t.track??null,duration:t.duration??null,officialAudio:audio(t.file?.url),markerShape:shape(t.markers),fields:Object.keys(t).slice(0,50)}));
+  result.trackInfo=tracks.slice(0,35).map(t=>({docid:t.docid??null,booknum:t.booknum??null,track:t.track??null,markers:t.markers==null?"absent":Array.isArray(t.markers)?"array":typeof t.markers}));
+  result.stage="complete";return result;
+ }catch(e){result.error=safeError(e);return result;}
+}
+export async function onRequestGet(){
+ const tests=[
+ ["rtf-control",formats,"html","pub=es26",true],
+ ["issue-html","MP3","html","pub=w&issue=202501"],
+ ["issue-json","MP3","json","pub=w&issue=202501"],
+ ["article-json","MP3","json","docid=2025241"],
+ ["bible-nwt-json","MP3","json","pub=nwt&booknum=40"],
+ ["bible-nwtsty-json","MP3","json","pub=nwtsty&booknum=40"],
+ ["bible-nwt-html","MP3","html","pub=nwt&booknum=40&track=19"]
+ ];
+ const results=await Promise.all(tests.map(([mode,format,output,params,control])=>inspect(requestQuery(format,output,params),mode,control)));
+ return Response.json({probeVersion:2,article:2025241,bible:"Mateus 19:6",language:"T",results},{headers:{"Cache-Control":"no-store","Content-Type":"application/json; charset=utf-8","X-Content-Type-Options":"nosniff"}});
+}
