@@ -341,3 +341,8 @@ Em Estudo, baixe o texto diário do ano atual/próximo pela consulta de links of
 ## v2.0.2 — Texto diário em RTF
 
 O catálogo oficial es26/T consultado em 10/12/2026 não oferece EPUB. A consulta automática usa os RTFs oficiais mensais (faixa e nome exatos). Próximo mês inclui virada de ano; leitor local preserva texto/Unicode, parágrafos e datas; importação manual EPUB/RTF. Limite 2 MiB por RTF, 24 publicações, ID estável por mês. Sem proxy nem armazenamento no servidor. Erros de catálogo, download e parser separados. Testes sintéticos, catálogo oficial verificado; arquivo real e CORS do navegador ainda não validados.
+
+
+## v2.0.3 — Alternativa de download manual de RTF
+
+Quando o catálogo oficial retorna a URL, mas a transferência CORS ou a leitura do arquivo falha, o link oficial validado aparece com ações de abrir no navegador e importar o arquivo salvo. A abertura é acionada por clique explícito; não há proxy, cópia no servidor ou promessa de contornar CORS. A importação no iPhone depende de salvar o RTF em Arquivos e selecionar o arquivo; em TVs, depende do seletor de arquivos. O erro observado em iOS é compatível com CORS, mas os cabeçalhos da CDN não foram verificados no ambiente de teste. O download automático continua disponível quando permitido pela origem.

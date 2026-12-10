@@ -49,14 +49,17 @@ function parseRtf(buffer,name,year,month){
  return {id:dated?"daily-rtf-"+year+"-"+month:"rtf-"+Date.now()+"-"+Math.random().toString(36).slice(2,10),title:label,year:year,month:month,name:String(name||"").slice(0,150),sections:sections,position:0,scroll:0,saved:Date.now()};
 }
 function officialRtfUrl(u){try{var p=new URL(u);return p.protocol==="https:"&&!p.username&&!p.password&&!p.port&&(p.hostname==="jw-cdn.org"||/\.jw-cdn\.org$/.test(p.hostname))&&/\.rtf$/i.test(p.pathname)?p.href:"";}catch(e){return "";}}
-async function download(year,month,onStage){
- function stage(t){if(onStage)onStage(t);}
- stage("Consultando catálogo oficial…");var r;try{r=await fetch("/api/study-publication?year="+encodeURIComponent(year)+"&month="+encodeURIComponent(month),{credentials:"omit",cache:"no-store"});}catch(e){throw Error("Falha de conexão com o catálogo do aplicativo.");}
+async function publicationLink(year,month){
+ var r;try{r=await fetch("/api/study-publication?year="+encodeURIComponent(year)+"&month="+encodeURIComponent(month),{credentials:"omit",cache:"no-store"});}catch(e){throw Error("Falha de conexão com o catálogo do aplicativo.");}
  var data;try{data=await r.json();}catch(e){throw Error("Resposta inválida do catálogo. Atualize o aplicativo.");}if(!r.ok)throw Error(data.error||"Catálogo: HTTP "+r.status);
- var u=officialRtfUrl(data.url);if(!u||data.year!==year||data.month!==month||data.format!=="RTF")throw Error("Link oficial inválido.");
- stage("Baixando arquivo RTF oficial…");var file;try{file=await fetch(u,{mode:"cors",credentials:"omit",redirect:"follow"});}catch(e){throw Error("Download direto bloqueado ou conexão indisponível. Use o RTF oficial e Importar arquivo.");}
+ var u=officialRtfUrl(data.url),expected="es"+String(year).slice(-2)+"_T_"+("0"+month).slice(-2)+".rtf";if(!u||data.year!==year||data.month!==month||data.format!=="RTF"||data.filename!==expected||new URL(u).pathname.split("/").pop().toLowerCase()!==expected.toLowerCase())throw Error("Link oficial inválido.");return {url:u,filename:expected,year:year,month:month};
+}
+async function download(year,month,onStage,onLink){
+ function stage(t){if(onStage)onStage(t);}
+ stage("Consultando catálogo oficial…");var data=await publicationLink(year,month),u=data.url;if(onLink)onLink(data);
+ stage("Baixando arquivo RTF oficial…");var file;try{file=await fetch(u,{mode:"cors",credentials:"omit",redirect:"follow"});}catch(e){var error=Error("O navegador não conseguiu ler o arquivo diretamente. Use o download manual abaixo.");error.code="DIRECT_DOWNLOAD";throw error;}
  if(!officialRtfUrl(file.url||u)||file.status!==200||file.type==="opaque"||Number(file.headers.get("Content-Length"))>2*1024*1024)throw Error("Resposta de download inválida (HTTP "+file.status+").");
  var b=await file.blob();if(b.size>2*1024*1024)throw Error("RTF acima de 2 MiB.");stage("Preparando texto para leitura…");return parseRtf(await buffer(b),data.filename,year,month);
 }
-root.FamilyEpub={parse:parse,parseRtf:parseRtf,rtfRows:rtfRows,inspect:inspect,dateHeading:dateHeading,todayIndex:todayIndex,list:list,save:save,remove:remove,buffer:buffer,download:download,maxBytes:MAX};
+root.FamilyEpub={parse:parse,parseRtf:parseRtf,rtfRows:rtfRows,inspect:inspect,dateHeading:dateHeading,todayIndex:todayIndex,list:list,save:save,remove:remove,buffer:buffer,download:download,publicationLink:publicationLink,maxBytes:MAX};
 })(window);
