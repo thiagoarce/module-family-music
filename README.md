@@ -366,3 +366,8 @@ Substitui a configuração STUDY_PRIVATE_FAMILY_SHA256 da versão anterior (obso
 ## v2.0.6 — Leitor de estudo: narração local e calendário
 
 Narração opcional por voz portuguesa instalada no aparelho (Web Speech API, localService=true, preferência pt-BR, sem serviço externo de TTS). Texto dividido em blocos curtos, parágrafo realçado, cancelamento ao trocar de seção, fechar ou ocultar a página, e proteção contra callbacks antigos. Disponibilidade depende do navegador/TV; quando não há voz local compatível, o leitor informa e continua utilizável. Calendário mensal e histórico local, com navegação para datas de publicações importadas e marcação na data efetivamente lida. A consulta online continua restrita ao dia atual; nenhuma alteração no servidor ou na autorização. Controles de seções ocultos quando só existe uma. Sem novo D1, sem sincronização do histórico nesta versão, sem referências interativas ou áudio oficial ainda. Testes de sintaxe e lógica simulada; iPhone e webOS precisam de teste real.
+
+
+### Diagnóstico de áudio de estudo
+
+`/api/study-audio-probe` consulta exclusivamente metadados públicos de Mateus 19 e do artigo 2025241, em português brasileiro, para verificar marcadores de versículos e parágrafos. Não baixa áudio, não entrega texto, não altera a reprodução. Sem mudança de versão do cliente. Verificar resposta real após deploy.
