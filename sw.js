@@ -1,7 +1,7 @@
-/* Family Media v1.9.8: cache only public app shell, never user data or media. */
-const RELEASE="1.9.8", CACHE="family-media-shell-v198";
+/* Family Media v1.9.9: cache only public app shell, never user data or media. */
+const RELEASE="1.9.9", CACHE="family-media-shell-v199";
 const PREFIX="family-media-shell-";
-const STATIC=["/","/remote.html","/qr-local.js","/family-sync-core.js?v=14","/pwa.js?v=198","/manifest.webmanifest","/icons/family-180.png","/icons/family-192.png","/icons/family-512.png"];
+const STATIC=["/","/remote.html","/qr-local.js","/family-sync-core.js?v=14","/pwa.js?v=199","/offline-audio.js?v=199","/manifest.webmanifest","/icons/family-180.png","/icons/family-192.png","/icons/family-512.png"];
 const PAGES=new Map([["/","/"],["/index.html","/"],["/remote.html","/remote.html"],["/remote","/remote.html"]]);
 const ASSETS=new Set(STATIC.filter(x=>x!=="/"&&x!=="/remote.html"));
 function cacheKey(request,origin){
