@@ -312,3 +312,12 @@ Em Smart TVs identificadas pelo navegador, desativa o segundo elemento de áudio
 ## v1.9.7 — Revisão de estabilidade pré-2.0
 
 Sem novas funcionalidades. Atualização do catálogo valida o lote antes de remover referências oficiais do idioma; lotes incompletos são mesclados e não marcam a atualização como completa. Preferências/histórico inválidos não impedem a inicialização. Recuperação de mídia preserva a intenção de pausa mesmo durante troca de fonte/qualidade; contadores de falha só zeram após progresso sustentado ou avanço normal. Eventos de duração posteriores não restauram a velocidade padrão durante estudo. Busca temporal de legendas usa índice de máximos de fim (preserva trechos sobrepostos); transcrição remota evita reescrever a interface a cada tick sem alteração e libera requisições finalizadas. Respostas parciais de programas não ficam em cache HTTP. Service worker valida a versão do shell na instalação e não substitui o shell offline de sua própria release por HTML de outra versão. Cache e rodapé atualizados. Sem alteração D1. Auditoria estática e testes simulados de regressão; reprodução prolongada em webOS, rede real e D1 de produção ainda não testados.
+
+
+## v1.9.8 — Interface compacta no iPhone
+
+A área segura superior passa a ser considerada no app e no controle remoto. No player local de celulares até 650 px, programas exibem voltar 10 s / play-pause / avançar 10 s; músicas mantêm anterior / play-pause / próxima. Idioma, Reproduzir em, Mais opções e tela cheia ficam em uma linha de ícones; favoritos, CC, estudo e navegação da fila de programas ficam em Mais opções. Menus abrem abaixo da barra e título/status ocupam menos espaço. TV e modo tela cheia mantêm o layout de controles anterior. Versão e cache atualizados, sem alteração D1. Validação visual em iPhone real pendente.
+
+### Próxima etapa proposta — áudio offline
+
+Ainda não implementado: download explícito de MP3 públicos oficiais para armazenamento local (IndexedDB ou cache de mídia dedicado, separado do shell); catálogo local de downloads com tamanho, remoção e reprodução sem rede, seleção de playlists e prioridade a áudio. Validar CORS, armazenamento, reprodução/seek, suspensão em segundo plano e persistência no PWA iOS antes de liberar. Sem proxy de arquivos, armazenamento de mídia no Cloudflare ou redistribuição. Dados do navegador podem ser removidos pelo sistema. Referências: https://webkit.org/blog/14403/updates-to-storage-policy/ e https://www.jw.org/pt/termos-de-uso/.
