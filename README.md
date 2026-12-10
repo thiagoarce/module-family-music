@@ -346,3 +346,8 @@ O catálogo oficial es26/T consultado em 10/12/2026 não oferece EPUB. A consult
 ## v2.0.3 — Alternativa de download manual de RTF
 
 Quando o catálogo oficial retorna a URL, mas a transferência CORS ou a leitura do arquivo falha, o link oficial validado aparece com ações de abrir no navegador e importar o arquivo salvo. A abertura é acionada por clique explícito; não há proxy, cópia no servidor ou promessa de contornar CORS. A importação no iPhone depende de salvar o RTF em Arquivos e selecionar o arquivo; em TVs, depende do seletor de arquivos. O erro observado em iOS é compatível com CORS, mas os cabeçalhos da CDN não foram verificados no ambiente de teste. O download automático continua disponível quando permitido pela origem.
+
+
+### Diagnóstico de processamento no Cloudflare (v2.0.3)
+
+`/api/study-publication?year=2026&month=12&diagnostic=1` testa o download oficial e o parser RTF no servidor, limitado a 2 MiB. Retorna apenas status HTTP, cabeçalho CORS, tipo, tamanho e contagens de seções/datas. Não retorna o texto, não armazena a publicação, não segue redirecionamentos e não aceita URLs arbitrárias. O leitor do navegador continua inalterado. Teste sintético aprovado; validar com a origem após deploy. A decisão de disponibilizar o conteúdo no app depende da autorização aplicável.
