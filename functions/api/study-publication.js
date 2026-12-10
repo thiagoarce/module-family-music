@@ -75,14 +75,13 @@ async function probeRtf(u,filename,year,month,privateDay){
  }catch(e){return reply(privateDay?{error:"Não foi possível processar a leitura oficial."}:{...output,error:String(e.message||"Falha na consulta").slice(0,200)},502);}
 }
 
-// Disabled unless the project owner explicitly configures an authorized family fingerprint.
+// Deployment-wide authorization gate. All existing independent family libraries use their own credentials; no per-family environment variables.
 export async function onRequestPost({request,env}){
  const reply=(data,status)=>Response.json(data,{status,headers:{"Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff","Referrer-Policy":"no-referrer","Vary":"Authorization"}});
- const configured=String(env.STUDY_PRIVATE_FAMILY_SHA256||"").trim().toLowerCase();
- if(!/^[0-9a-f]{64}$/.test(configured))return reply({error:"Leitura privada no servidor ainda não habilitada.",code:"PRIVATE_DISABLED"},503);
+ if(env.STUDY_CLOUD_AUTHORIZED!=="true")return reply({error:"Leitura online integrada ainda indisponível. Use o arquivo oficial ou a leitura local.",code:"PRIVATE_DISABLED"},503);
  const origin=request.headers.get("Origin");if(origin&&origin!==new URL(request.url).origin)return reply({error:"Origem não autorizada."},403);
  const m=/^Bearer ([0-9a-f]{48})$/.exec(request.headers.get("Authorization")||"");if(!m)return reply({error:"Conecte sua biblioteca familiar."},401);
- const hash=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(m[1]))),b=>b.toString(16).padStart(2,"0")).join("");let diff=0;for(let i=0;i<64;i++)diff|=hash.charCodeAt(i)^configured.charCodeAt(i);if(diff)return reply({error:"Biblioteca não autorizada para leitura privada."},403);
+ const hash=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(m[1]))),b=>b.toString(16).padStart(2,"0")).join("");
  if(!env.REMOTE_DB)return reply({error:"Biblioteca familiar indisponível."},503);
  try{if(!await env.REMOTE_DB.prepare("SELECT 1 AS ok FROM family_profiles WHERE key_hash=?").bind(hash).first())return reply({error:"Biblioteca familiar não encontrada."},403);}catch{return reply({error:"Não foi possível validar a biblioteca familiar."},503);}
  // Only the current local day in Brazil, not a bulk publication endpoint.

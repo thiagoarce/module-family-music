@@ -69,7 +69,7 @@ async function cloudToday(d,key){
  if(!r.ok){var error=Error(data.error||"Leitura indisponível.");error.code=data.code||"";throw error;}
  if(!data||data.privateReading!==true||data.year!==y||data.month!==m||data.day!==day||!Array.isArray(data.sections)||data.sections.length!==1)throw Error("Resposta incompatível com a data solicitada.");
  var part=data.sections[0];if(!part||part.date!==k||typeof part.title!=="string"||!Array.isArray(part.blocks)||part.blocks.length<2||part.blocks.length>100||part.blocks.some(function(b){return !b||["p","h"].indexOf(b.kind)<0||typeof b.text!=="string";})||part.blocks.reduce(function(n,b){return n+b.text.length;},0)>20000)throw Error("Seção não identificada com segurança.");
- return {id:"cloud-daily-"+y+"-"+m+"-"+day,title:"Texto diário · leitura privada",year:y,month:m,sections:[part],position:0,scroll:0,privateReading:true};
+ return {id:"cloud-daily-"+y+"-"+m+"-"+day,title:"Texto diário · leitura online",year:y,month:m,sections:[part],position:0,scroll:0,privateReading:true};
 }
 root.FamilyEpub={cloudToday:cloudToday,parse:parse,parseRtf:parseRtf,rtfRows:rtfRows,inspect:inspect,dateHeading:dateHeading,todayIndex:todayIndex,list:list,save:save,remove:remove,buffer:buffer,download:download,publicationLink:publicationLink,maxBytes:MAX};
 })(window);
