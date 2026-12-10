@@ -377,3 +377,8 @@ Diagnóstico de áudio rev. 2: controle RTF conhecido, variantes HTML/JSON e con
 
 
 Diagnóstico de áudio rev. 3: `?compact=1` retorna intervalos em segundos dos marcadores oficiais do artigo e de Mateus 19:6, validados contra a duração da faixa. IDs internos de parágrafo não são tratados como números impressos. Sem alteração do player, sem download de MP3 e sem armazenamento de conteúdo. Teste sintético aprovado; validar valores reais.
+
+
+### Teste manual de intervalos oficiais
+
+`/study-audio-test.html` contém somente os URLs oficiais e os intervalos reais do diagnóstico de 10/12/2026: Mt 19:6, e marcadores candidatos 20, 21, 88 do artigo 2025241. Selecionar, aguardar o seek, clicar em Reproduzir. Parada por timeupdate e intervalo de 50 ms (precisão real depende do aparelho). Não baixa nem hospeda arquivos, não modifica o player principal, não afirma a correspondência dos IDs internos com os parágrafos impressos. Teste sintático aprovado; reprodução e correspondência exigem audição real.
