@@ -1,7 +1,8 @@
 // Official public download metadata only. No proxy or publication storage.
-export async function onRequestGet({request}){
+export async function onRequestGet({request}){return await lookup(request,null);}
+async function lookup(request,privateDay){
  const q=new URL(request.url).searchParams,year=Number(q.get("year")),month=Number(q.get("month")),now=new Date().getUTCFullYear();
- const reply=(data,status=200)=>Response.json(data,{status,headers:{"Cache-Control":status===200?"public, max-age=3600":"no-store"}});
+ const reply=(data,status=200)=>Response.json(data,{status,headers:{"Cache-Control":!privateDay&&q.get("diagnostic")!=="1"&&status===200?"public, max-age=3600":"no-store","X-Content-Type-Options":"nosniff"}});
  if(!Number.isInteger(year)||year<now-2||year>now+1||!Number.isInteger(month)||month<1||month>12)return reply({error:"Ano ou mês inválido."},400);
  const pub="es"+String(year).slice(-2),filename=pub+"_T_"+String(month).padStart(2,"0")+".rtf";
  try{
@@ -9,11 +10,11 @@ export async function onRequestGet({request}){
  const r=await fetch(url,{headers:{Accept:"application/json"},cf:{cacheEverything:true,cacheTtl:3600}});
  if(!r.ok)return reply({error:"Catálogo oficial: HTTP "+r.status},502);
  const d=await r.json(),rows=d.files?.T?.RTF;
- for(const f of Array.isArray(rows)?rows:[]){try{const u=new URL(f.file?.url);if(Number(f.track)===month&&u.protocol==="https:"&&!u.username&&!u.password&&!u.port&&(u.hostname==="jw-cdn.org"||u.hostname.endsWith(".jw-cdn.org"))&&u.pathname.split("/").pop().toLowerCase()===filename.toLowerCase()){if(q.get("diagnostic")==="1")return await probeRtf(u,filename,year,month);return reply({year,month,format:"RTF",url:u.href,filename});}}catch{}}
+ for(const f of Array.isArray(rows)?rows:[]){try{const u=new URL(f.file?.url);if(Number(f.track)===month&&u.protocol==="https:"&&!u.username&&!u.password&&!u.port&&(u.hostname==="jw-cdn.org"||u.hostname.endsWith(".jw-cdn.org"))&&u.pathname.split("/").pop().toLowerCase()===filename.toLowerCase()){if(privateDay!==null)return await probeRtf(u,filename,year,month,privateDay);if(q.get("diagnostic")==="1")return await probeRtf(u,filename,year,month);return reply({year,month,format:"RTF",url:u.href,filename});}}catch{}}
  return reply({error:"O catálogo oficial não oferece RTF para este mês."},404);
  }catch{return reply({error:"Não foi possível consultar o catálogo oficial."},502);}
 }
-// Diagnostic only: no text leaves this request; no publication persisted.
+// Bounded personal-reader processing; no publication persisted. Public GET returns metadata/diagnostics only.
 const MAXTEXT=4*1024*1024;
 function clean(t){return String(t||"").replace(/[\t\r\n ]+/g," ").trim();}
 function dateHeading(t){var m=/^(?:(?:segunda|terça|quarta|quinta|sexta)(?:[-‐‑– ]feira)?|sábado|domingo)?\s*,?\s*(\d{1,2})\s+de\s+(janeiro|fevereiro|março|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)(?:\s+de\s+\d{4})?\.?$/i.exec(clean(t));if(!m)return "";var months=["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"],d=Number(m[1]),mo=months.indexOf(m[2].toLowerCase())+1;if(d<1||d>31)return "";return ("0"+mo).slice(-2)+"-"+("0"+d).slice(-2);}
@@ -46,9 +47,9 @@ function parseRtf(buffer,name,year,month){
 }
 
 
-async function probeRtf(u,filename,year,month){
+async function probeRtf(u,filename,year,month,privateDay){
  const output={year,month,filename,stage:"fetch",status:null,bytes:0,sections:0,dates:0,todayFound:false,cors:null};
- const reply=(data,status=200)=>Response.json(data,{status,headers:{"Cache-Control":"no-store"}});
+ const reply=(data,status=200)=>Response.json(data,{status,headers:{"Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff","Referrer-Policy":"no-referrer","Vary":"Authorization"}});
  try{
   const r=await fetch(u.href,{redirect:"manual",headers:{Origin:"https://module-family-music.pages.dev",Accept:"application/rtf, text/rtf, */*"}});
   output.status=r.status;output.cors=r.headers.get("Access-Control-Allow-Origin");output.contentType=r.headers.get("Content-Type");output.redirected=r.status>=300&&r.status<400;
@@ -62,6 +63,30 @@ async function probeRtf(u,filename,year,month){
   const book=parseRtf(bytes.buffer,filename,year,month),dates=book.sections.filter(s=>s.date).map(s=>s.date),unique=new Set(dates);
   const now=new Date(Date.now()-3*3600000),today=("0"+(now.getUTCMonth()+1)).slice(-2)+"-"+("0"+now.getUTCDate()).slice(-2);
   output.sections=book.sections.length;output.dates=unique.size;output.todayFound=year===now.getUTCFullYear()&&month===now.getUTCMonth()+1&&dates.filter(d=>d===today).length===1;output.stage="complete";
+  const days=new Date(Date.UTC(year,month,0)).getUTCDate(),prefix=("0"+month).slice(-2)+"-";
+  output.missingDays=[];output.duplicateDays=[];for(let day=1;day<=days;day++){const k=prefix+("0"+day).slice(-2),n=dates.filter(d=>d===k).length;if(!n)output.missingDays.push(day);else if(n>1)output.duplicateDays.push(day);}
+  if(privateDay!==undefined&&privateDay!==null){
+   const key=prefix+("0"+privateDay).slice(-2),matches=book.sections.filter(s=>s.date===key);
+   if(matches.length!==1||matches[0].blocks.length<2)return reply({error:"A data não foi identificada com segurança. Use a publicação oficial."},422);
+   const section=matches[0];if(section.blocks.length>100||section.blocks.reduce((n,b)=>n+b.text.length,0)>20000)return reply({error:"Seção fora dos limites do leitor."},422);
+   return reply({id:"cloud-daily-"+year+"-"+month+"-"+privateDay,title:"Texto diário",year,month,day:privateDay,sections:[section],source:"https://wol.jw.org/pt/wol/h/r5/lp-t",privateReading:true});
+  }
   return reply(output);
- }catch(e){return reply({...output,error:String(e.message||"Falha na consulta").slice(0,200)},502);}
+ }catch(e){return reply(privateDay?{error:"Não foi possível processar a leitura oficial."}:{...output,error:String(e.message||"Falha na consulta").slice(0,200)},502);}
+}
+
+// Disabled unless the project owner explicitly configures an authorized family fingerprint.
+export async function onRequestPost({request,env}){
+ const reply=(data,status)=>Response.json(data,{status,headers:{"Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff","Referrer-Policy":"no-referrer","Vary":"Authorization"}});
+ const configured=String(env.STUDY_PRIVATE_FAMILY_SHA256||"").trim().toLowerCase();
+ if(!/^[0-9a-f]{64}$/.test(configured))return reply({error:"Leitura privada no servidor ainda não habilitada.",code:"PRIVATE_DISABLED"},503);
+ const origin=request.headers.get("Origin");if(origin&&origin!==new URL(request.url).origin)return reply({error:"Origem não autorizada."},403);
+ const m=/^Bearer ([0-9a-f]{48})$/.exec(request.headers.get("Authorization")||"");if(!m)return reply({error:"Conecte sua biblioteca familiar."},401);
+ const hash=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(m[1]))),b=>b.toString(16).padStart(2,"0")).join("");let diff=0;for(let i=0;i<64;i++)diff|=hash.charCodeAt(i)^configured.charCodeAt(i);if(diff)return reply({error:"Biblioteca não autorizada para leitura privada."},403);
+ if(!env.REMOTE_DB)return reply({error:"Biblioteca familiar indisponível."},503);
+ try{if(!await env.REMOTE_DB.prepare("SELECT 1 AS ok FROM family_profiles WHERE key_hash=?").bind(hash).first())return reply({error:"Biblioteca familiar não encontrada."},403);}catch{return reply({error:"Não foi possível validar a biblioteca familiar."},503);}
+ // Only the current local day in Brazil, not a bulk publication endpoint.
+ const q=new URL(request.url).searchParams,year=Number(q.get("year")),month=Number(q.get("month")),day=Number(q.get("day")),now=new Date(Date.now()-3*3600000);
+ if(year!==now.getUTCFullYear()||month!==now.getUTCMonth()+1||day!==now.getUTCDate())return reply({error:"A leitura privada está limitada ao texto de hoje (horário de Brasília)."},400);
+ return await lookup(request,day);
 }
