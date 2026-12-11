@@ -470,3 +470,8 @@ A navegação abre o texto do dia sem tela intermediária. Busca somente materia
 ## v2.3.10 — Fila de áudio oficial no texto diário
 
 Quando ambos os recortes oficiais estão mapeados, prepara Bíblia e artigo antes de reproduzir e encadeia os intervalos na mesma instância de áudio. Se o navegador bloquear uma transição, o mesmo botão oferece continuar o comentário. Quando o recorte de A Sentinela ainda não está mapeado, narra localmente se houver voz PT; caso contrário informa explicitamente a indisponibilidade. 10/12/2026 tem mapeamento confirmado; 11/12/2026 (doc 2025291) ainda precisa dos marcadores reais. Sem atribuir intervalos por suposição. A gravação original pode incluir conteúdo omitido no texto diário. Testes sintáticos e fila simulada, reprodução real pendente.
+
+
+## v2.3.11 — Banco de anúncios estáticos
+
+Inclui MP3 local `audio/comment.mp3` como ligação antes de comentários oficiais mapeados. `scripts/generate-study-voice.py` gera um banco PT-BR de 268 anúncios genéricos com eSpeak e FFmpeg (dias, meses, livros, números 1–176 e conectores), em `audio/study-voice.mp3` e `audio/study-voice.json`. Quando os dois arquivos estiverem disponíveis, a fila monta data e referência bíblica a partir dos marcadores, sem TTS do navegador. Se estiverem ausentes, mantém o fluxo anterior com a frase de ligação. Não sintetiza publicações nem resolve os intervalos de comentários ainda não mapeados. O gerador pode ser executado com `python3 scripts/generate-study-voice.py` após instalar espeak-ng e ffmpeg. O banco completo ainda não foi gerado nesta revisão.
