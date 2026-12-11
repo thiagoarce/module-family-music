@@ -402,3 +402,8 @@ Ao preparar o áudio bíblico, o leitor oferece Ouvir com anúncio (data da seç
 ## v2.1.0 — Mural de imagens no leitor
 
 Texto prioritário e mural lateral na TV, fotos levemente inclinadas, galeria horizontal compacta no celular e visualização ampliada com setas/Voltar. Links selecionados manualmente nas páginas oficiais dos artigos 2025241 e 2025291, carregados diretamente da fonte somente quando o usuário escolhe Ver fotos. Sem scraper, proxy ou armazenamento de imagens. Ilustrações de outros parágrafos são rotuladas como tais; não há mapeamento automático para outras datas. Usar apenas quando permitido pelos termos/autorização aplicáveis; não se presume licença de redistribuição. Alguns links são miniaturas, e a disponibilidade/resolução real deve ser verificada. Sem mudanças no servidor, D1 ou áudio. Testes sintáticos e de mapeamento; validar em TV e iPhone.
+
+
+## v2.1.1 — Galeria resiliente
+
+No artigo 2025291, substituídos os dois links que falharam no iPhone por uma seleção de duas imagens em resolução XL, verificadas por abertura direta no CDN oficial: cnt_8 (foto já exibida, em enquadramento horizontal) e cnt_5 (§10, cancelamento de dívidas). Não repetir a mesma imagem com enquadramento diferente. As fotos só aparecem após carregamento real; erros removem os cartões e o visualizador navega apenas entre imagens carregadas. Se nenhuma carregar, exibe link ao artigo. Não houve verificação de todas as ilustrações; sem scraping, proxy ou cópias de imagens. Testes sintáticos e de navegação simulada; validar novamente no iPhone/TV.
