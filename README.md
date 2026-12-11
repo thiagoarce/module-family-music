@@ -412,3 +412,8 @@ No artigo 2025291, substituídos os dois links que falharam no iPhone por uma se
 ## v2.2.0 — Texto diário e Reuniões na navegação principal
 
 Quatro cartões equivalentes na home (Músicas, Programas espirituais, Texto diário, Reuniões), grade 2×2 compacta no celular, rotas independentes daily/meetings com histórico e estado de leitura existentes; #worship continua como alias do texto diário. Reuniões preserva seleção de semana, links oficiais e marcações (não adiciona leitor integrado de reunião). No celular, fonte inicial menor, título sem duplicação, controles avançados recolhidos em Mais e mural reduzido. Sem alterações de áudio, conteúdo ou servidor. Testes de sintaxe/IDs/rotas; validar em iPhone/TV.
+
+
+## v2.3.0 — Preparação local de reuniões
+
+Reuniões com cartões próprios para Vida e Ministério e Estudo de A Sentinela; EPUB oficial importado localmente, seleção explícita de publicação e seção para a semana, prévia, vínculo persistente, leitura e retomada de posição por reunião/semana/seção, narração local, marcação de conclusão. O parser de reunião preserva cada documento do spine com subtítulos internos em vez de separar cada subtítulo; a importação diária não muda. Os arquivos e os vínculos permanecem no aparelho. Não consulta nem redistribui conteúdo de reuniões pelo servidor; o usuário baixa a publicação oficial e escolhe a seção correta. Áudio oficial e imagens específicas de reuniões ainda não mapeados. Testes sintáticos e simulados; testar com EPUB oficial real.
