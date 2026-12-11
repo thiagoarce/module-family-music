@@ -387,3 +387,8 @@ Diagnóstico de áudio rev. 3: `?compact=1` retorna intervalos em segundos dos m
 ## v2.0.7 — Áudio oficial no leitor
 
 Reprodução direta de intervalos da Bíblia a partir de marcadores verseNumber e referências reconhecidas no início do texto diário. Endpoint de metadados limitado à Bíblia (até 10 versículos) e ao mapeamento manual validado do artigo 2025241 (IDs 20 e 21; não inclui descrição 88). A leitura dos parágrafos originais é rotulada separadamente da narração do texto diário adaptado, que continua usando a voz local. Sem recorte, proxy ou armazenamento de áudio; nenhum novo acesso ao texto. Seleção, preparo e clique para reproduzir, com avanço entre intervalos e fallback a toque adicional quando autoplay bloqueado. Parada ao sair, mudar seção, esconder página ou iniciar mídia principal. O reconhecimento de referências é conservador; a correspondência automática de parágrafos ainda não está implementada. Metadados e reprodução de teste anteriores confirmados por usuário; testes da nova integração são simulados.
+
+
+## v2.0.8 — Áudio bíblico e diagnóstico de disponibilidade
+
+Reconhecimento de referências com caracteres invisíveis e citações iniciais unidas ao comentário; referências verificadas de 10 e 11/12/2026 para o texto diário identificado. Botão bíblico explícito, inclusive quando indisponível, e link do artigo de 11/12 enquanto os IDs de parágrafo aguardam validação. Diagnóstico ` /api/study-audio-probe?case=dec11&compact=1 ` para Isaías 55:7 e artigo 2025291. Sem mapeamento presumido dos parágrafos. Sem ampliação de acesso à publicação. Testes sintáticos e simulados; verificar iPhone após deploy.

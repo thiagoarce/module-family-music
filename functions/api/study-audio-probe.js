@@ -9,7 +9,7 @@ function requestQuery(format,output,params){return "alllangs=0&fileformat="+form
 function safeError(e){return String(e?.message||e||"unknown").replace(/https?:\/\/\S+/g,"[url]").slice(0,140);}
 
 function seconds(value){if(typeof value!=="string"||!/^\d{2,}:[0-5]\d:[0-5]\d(?:\.\d{1,3})?$/.test(value))return null;const [h,m,s]=value.split(":").map(Number);return h*3600+m*60+s;}
-function intervals(t,bible){const rows=t?.markers?.markers;if(!Array.isArray(rows))return {count:0,valid:0,intervals:[]};const out=[];for(const m of rows){const id=bible?m.verseNumber:m.mepsParagraphId,start=seconds(m.startTime),duration=seconds(m.duration);if(!Number.isInteger(id)||id<1||start===null||duration===null||duration<=0||start+duration>Number(t.duration)+1)continue;out.push({id,start:Number(start.toFixed(3)),duration:Number(duration.toFixed(3)),end:Number((start+duration).toFixed(3))});}return {count:rows.length,valid:out.length,intervals:bible?out.filter(x=>x.id===6):out};}
+function intervals(t,bible,verse=6){const rows=t?.markers?.markers;if(!Array.isArray(rows))return {count:0,valid:0,intervals:[]};const out=[];for(const m of rows){const id=bible?m.verseNumber:m.mepsParagraphId,start=seconds(m.startTime),duration=seconds(m.duration);if(!Number.isInteger(id)||id<1||start===null||duration===null||duration<=0||start+duration>Number(t.duration)+1)continue;out.push({id,start:Number(start.toFixed(3)),duration:Number(duration.toFixed(3)),end:Number((start+duration).toFixed(3))});}return {count:rows.length,valid:out.length,intervals:bible?out.filter(x=>x.id===verse):out};}
 
 async function inspect(query,mode,control=false){
  const result={mode,stage:"fetch"};
@@ -23,15 +23,15 @@ async function inspect(query,mode,control=false){
   result.stage="json";let data;try{data=JSON.parse(raw.replace(/^\uFEFF/,""));}catch(e){result.error=safeError(e);result.bodyType=/^\s*</.test(raw)?"html-or-xml":/^\s*[\[{]/.test(raw)?"json-like":"other";return result;}
   result.keys=Object.keys(data||{}).slice(0,20);result.languages=Object.keys(data?.files||{}).slice(0,20);result.formats=Object.keys(data?.files?.T||{}).slice(0,20);
   if(control){result.stage="complete";result.trackCount=Array.isArray(data?.files?.T?.RTF)?data.files.T.RTF.length:0;return result;}
-  result.stage="metadata";const rows=data?.files?.T?.MP3,tracks=Array.isArray(rows)?rows:[],bible=mode.startsWith("bible"),selected=tracks.filter(t=>bible?Number(t.track)===19&&(!t.booknum||Number(t.booknum)===40):Number(t.docid)===2025241||/marido,?\s+honre\s+a\s+sua\s+esposa/i.test(String(t.title||"")));
-  result.trackCount=tracks.length;result.matches=selected.slice(0,3).map(t=>({title:String(t.title||"").slice(0,100),docid:t.docid??null,booknum:t.booknum??null,track:t.track??null,duration:t.duration??null,officialAudio:audio(t.file?.url),markerShape:shape(t.markers),timing:intervals(t,bible),fields:Object.keys(t).slice(0,50)}));
+  result.stage="metadata";const rows=data?.files?.T?.MP3,tracks=Array.isArray(rows)?rows:[],bible=mode.startsWith("bible"),dec11=mode.endsWith("dec11"),selected=tracks.filter(t=>bible?Number(t.track)===(dec11?55:19)&&Number(t.booknum)===(dec11?23:40):Number(t.docid)===(dec11?2025291:2025241));
+  result.trackCount=tracks.length;result.matches=selected.slice(0,3).map(t=>({title:String(t.title||"").slice(0,100),docid:t.docid??null,booknum:t.booknum??null,track:t.track??null,duration:t.duration??null,officialAudio:audio(t.file?.url),markerShape:shape(t.markers),timing:intervals(t,bible,dec11?7:6),fields:Object.keys(t).slice(0,50)}));
   result.trackInfo=tracks.slice(0,35).map(t=>({docid:t.docid??null,booknum:t.booknum??null,track:t.track??null,markers:t.markers==null?"absent":Array.isArray(t.markers)?"array":typeof t.markers}));
   result.stage="complete";return result;
  }catch(e){result.error=safeError(e);return result;}
 }
 export async function onRequestGet({request}){
- const compact=new URL(request.url).searchParams.get("compact")==="1";
- const tests=compact?[["article-json","MP3","json","docid=2025241"],["bible-nwt-json","MP3","json","pub=nwt&booknum=40"]]:[
+ const params=new URL(request.url).searchParams,compact=params.get("compact")==="1",dec11=params.get("case")==="dec11";
+ const tests=dec11?[["article-dec11","MP3","json","docid=2025291"],["bible-dec11","MP3","json","pub=nwt&booknum=23"]]:compact?[["article-json","MP3","json","docid=2025241"],["bible-nwt-json","MP3","json","pub=nwt&booknum=40"]]:[
  ["rtf-control",formats,"html","pub=es26",true],
  ["issue-html","MP3","html","pub=w&issue=202501"],
  ["issue-json","MP3","json","pub=w&issue=202501"],
@@ -42,5 +42,5 @@ export async function onRequestGet({request}){
  ];
  let results=await Promise.all(tests.map(([mode,format,output,params,control])=>inspect(requestQuery(format,output,params),mode,control)));
  if(compact)results=results.map(r=>({mode:r.mode,stage:r.stage,status:r.status,error:r.error,matches:r.matches?.map(t=>({title:t.title,docid:t.docid,booknum:t.booknum,track:t.track,duration:t.duration,officialAudio:t.officialAudio,timing:t.timing}))}));
- return Response.json({probeVersion:3,article:2025241,bible:"Mateus 19:6",language:"T",results},{headers:{"Cache-Control":"no-store","Content-Type":"application/json; charset=utf-8","X-Content-Type-Options":"nosniff"}});
+ return Response.json({probeVersion:4,article:dec11?2025291:2025241,bible:dec11?"Isaías 55:7":"Mateus 19:6",language:"T",results},{headers:{"Cache-Control":"no-store","Content-Type":"application/json; charset=utf-8","X-Content-Type-Options":"nosniff"}});
 }
