@@ -38,5 +38,10 @@ async function loadDaily(plan,date,key){
  }catch(e){intro=[];if(article.length)bridge=[{url:"/audio/comment.mp3",start:0,end:1.78,label:"O comentário diz",stage:"bridge"}];}
  return {clips:intro.concat(bible.map(function(c){return Object.assign({},c,{stage:"bible"});}),bridge,article.map(function(c){return Object.assign({},c,{stage:"commentary"});})),officialCommentary:article.length>0,missing:missing};
 }
-root.FamilyStudyAudio={plan:plan,bibleRef:bibleRef,load:load,loadDaily:loadDaily,validClip:validClip};
+function references(text){
+ var source=String(text||""),out=[],rx=new RegExp("(^|[^a-zÀ-ÿ0-9])("+names.reduce(function(a,n){return a.concat(n.split("|"));},[]).sort(function(a,b){return b.length-a.length;}).map(function(a){return a.replace(/[.*+?^$(){}|[\]\\]/g,"\\$&");}).join("|")+")\\.?\\s+(\\d{1,3})\\s*:\\s*(\\d{1,3})(?:\\s*([-–—,])\\s*(\\d{1,3}))?(?!\\d)(?!\\s*[-–—,:]\\s*\\d)","gi"),m;
+ while((m=rx.exec(source))&&out.length<50){var ref=bibleRef({blocks:[{kind:"p",text:m[2]+" "+m[3]+":"+m[4]+(m[6]?"-"+m[6]:"")}]});if(!ref||m[5]===","&&ref.last!==ref.first+1)continue;ref.label=ref.label.charAt(0).toUpperCase()+ref.label.slice(1);out.push({start:m.index+m[1].length,end:rx.lastIndex,ref:ref});}
+ return out;
+}
+root.FamilyStudyAudio={plan:plan,bibleRef:bibleRef,load:load,loadDaily:loadDaily,validClip:validClip,references:references};
 })(window);

@@ -510,3 +510,8 @@ O formato exibido no aparelho usa `Pergunta 1.` em vez de apenas `1.`. Reconhece
 ## v2.3.18 — Reunião otimizada para TV sem rolagem manual
 
 Modo por pergunta obrigatório quando a estrutura está reconhecida. Remove alternância Artigo completo. Fonte TV inicial 20 px (32 menos três passos de 4), respeita o tamanho preferido e ajusta automaticamente até 18 px para caber. Se ainda houver excesso, páginas discretas de continuação com sobreposição de uma linha para evitar perdas; texto original preservado. Celular mantém rolagem. Foto contextual ocupa melhor a coluna. Recalcula após mudança de pergunta, fonte, tamanho da janela, estado de áudio e carregamento da galeria. Sem auto-scroll por destaque na TV. Se não identificar nenhuma pergunta, mantém leitura integral como fallback para não perder acesso ao conteúdo. Testes sintáticos, DOM e simulação geométrica de paginação; dimensões/legibilidade na LG ainda não testadas.
+
+
+## v2.3.19 — Referências bíblicas interativas
+
+Referências explícitas consecutivas na reunião são selecionáveis; janela com áudio oficial e consulta privada ao texto, condicionada à autorização existente. Se a estrutura oficial não for reconhecida, oferece link oficial sem inventar texto. Retorna à pergunta sem reiniciar a leitura; interrompe áudio anterior. Listas não consecutivas e referências implícitas ainda não são interpretadas. Testes de sintaxe, DOM e parser; consulta real e navegação LG pendentes.
