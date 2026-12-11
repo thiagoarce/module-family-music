@@ -460,3 +460,8 @@ Artigo 2026601: mapa candidato dos 19 parágrafos e 16 perguntas inferido da ord
 ## v2.3.8 — Texto diário simplificado para TV
 
 Leitor diário datado: 24 px padrão TV (dois cliques A− a partir de 32 px), 22 px móvel e preferências já salvas preservadas. Galeria abre automaticamente quando há imagens mapeadas; controles de artigo, ocultar fotos, voltar ao texto e paginação redundante ocultos. Um botão inicia o versículo oficial quando a referência e o bloco isolado são reconhecidos, seguido de narração local do comentário; se não houver correspondência segura, narra o texto integral. Caso o aparelho bloqueie autoplay, o mesmo botão permite iniciar a gravação; caso não ofereça voz local PT, comentário fica para leitura na tela. Referências abreviadas apenas na apresentação, versículo destacado com referência separada quando reconhecido. Reuniões mantêm controles existentes. Testes sintáticos e de formatação; encadeamento real depende do navegador/voz local.
+
+
+## v2.3.9 — Entrada direta no texto diário
+
+A navegação abre o texto do dia sem tela intermediária. Busca somente material local já existente ou leitura privada online, com cancelamento por mudança de tela, limite de espera e estado explícito de erro/repetição. Não tenta baixar nem oferece importação nesse fluxo. Histórico acessível por botão discreto dentro do leitor; material anterior apenas se já disponível localmente. Sair/Concluir retorna ao início. Controles legados de biblioteca preservados ocultos para não apagar dados existentes; reuniões não alteradas. Validação sintática/DOM/versão; execução real na TV pendente.

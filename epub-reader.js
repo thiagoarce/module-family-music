@@ -67,10 +67,10 @@ async function download(year,month,onStage,onLink){
  if(!officialRtfUrl(file.url||u)||file.status!==200||file.type==="opaque"||Number(file.headers.get("Content-Length"))>2*1024*1024)throw Error("Resposta de download inválida (HTTP "+file.status+").");
  var b=await file.blob();if(b.size>2*1024*1024)throw Error("RTF acima de 2 MiB.");stage("Preparando texto para leitura…");return parseRtf(await buffer(b),data.filename,year,month);
 }
-async function cloudToday(d,key){
+async function cloudToday(d,key,signal){
  if(!/^[0-9a-f]{48}$/.test(String(key||"")))throw Error("Conecte a biblioteca familiar em Ajustes.");
  var y=d.getFullYear(),m=d.getMonth()+1,day=d.getDate(),k=("0"+m).slice(-2)+"-"+("0"+day).slice(-2);
- var r;try{r=await fetch("/api/study-publication?year="+y+"&month="+m+"&day="+day,{method:"POST",credentials:"omit",cache:"no-store",headers:{Authorization:"Bearer "+key}});}catch(e){throw Error("Não foi possível consultar a leitura privada.");}
+ var r;try{r=await fetch("/api/study-publication?year="+y+"&month="+m+"&day="+day,{method:"POST",credentials:"omit",cache:"no-store",signal:signal,headers:{Authorization:"Bearer "+key}});}catch(e){throw Error("Não foi possível consultar a leitura privada.");}
  var data;try{data=await r.json();}catch(e){throw Error("Resposta inválida do servidor.");}
  if(!r.ok){var error=Error(data.error||"Leitura indisponível.");error.code=data.code||"";throw error;}
  if(!data||data.privateReading!==true||data.year!==y||data.month!==m||data.day!==day||!Array.isArray(data.sections)||data.sections.length!==1)throw Error("Resposta incompatível com a data solicitada.");
