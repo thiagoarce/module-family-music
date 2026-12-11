@@ -417,3 +417,8 @@ Quatro cartões equivalentes na home (Músicas, Programas espirituais, Texto di�
 ## v2.3.0 — Preparação local de reuniões
 
 Reuniões com cartões próprios para Vida e Ministério e Estudo de A Sentinela; EPUB oficial importado localmente, seleção explícita de publicação e seção para a semana, prévia, vínculo persistente, leitura e retomada de posição por reunião/semana/seção, narração local, marcação de conclusão. O parser de reunião preserva cada documento do spine com subtítulos internos em vez de separar cada subtítulo; a importação diária não muda. Os arquivos e os vínculos permanecem no aparelho. Não consulta nem redistribui conteúdo de reuniões pelo servidor; o usuário baixa a publicação oficial e escolhe a seção correta. Áudio oficial e imagens específicas de reuniões ainda não mapeados. Testes sintáticos e simulados; testar com EPUB oficial real.
+
+
+## v2.3.1 — Identificação local do material da semana
+
+Metadados e links oficiais conferidos manualmente para as semanas ISO 49–51 de 2026; nenhuma coleta automatizada de HTML ou publicação. O leitor procura a seção correta nos EPUBs locais pelo identificador documental, título exato associado à edição ou data semanal com ano comprovado. Ambiguidades mantêm seleção manual. Ao importar a edição correta, abre automaticamente quando a correspondência é única. Link à programação oficial e à edição para download; outros períodos não recebem títulos presumidos, mas a identificação local por data continua disponível. Não há download automático do conteúdo, proxy, nem redistribuição de texto; respeitar termos oficiais. Testes sintáticos e simulados, ainda sem EPUB real ou teste de TV.
