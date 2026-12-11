@@ -530,3 +530,8 @@ Reconhece as três seções da apostila e partes numeradas com duração explíc
 ## v2.3.22 — Preparação por objetivos
 
 Vida e Ministério oferece Leitura e joias, Estudo bíblico de congregação, Nossa Vida Cristã e Ministério, com navegação por ambiente. Leitura abre capítulos do título semanal, áudio integral oficial e páginas de cinco versículos. Caderno local por semana e biblioteca, edição/exclusão, sem sincronização. Outros ambientes ainda exibem as partes da apostila. Pesquisa, vídeos e leitura vinculada do estudo de congregação pendentes. Testes sintéticos; validar na TV e com catálogo real.
+
+
+## v2.3.23 — Leitura bíblica sem anotações na TV
+
+Oculta o caderno e controles de anotação na interface ampla/TV e em navegadores identificados como smart TV. Números dos versículos permanecem visíveis, sem botões de joias. Em telas compactas não identificadas como TV, o caderno continua opcional e local; nenhum dado existente é apagado. Sem alteração no áudio ou na consulta bíblica. Testes estáticos; confirmar layout no aparelho.
