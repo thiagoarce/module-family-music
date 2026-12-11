@@ -505,3 +505,8 @@ Links oficiais diretos das três imagens do artigo 2026601 confirmados na public
 ## v2.3.17 — Reconhecimento de perguntas no RTF acessível
 
 O formato exibido no aparelho usa `Pergunta 1.` em vez de apenas `1.`. Reconhece agora Pergunta/Perguntas, intervalos com hífen, vírgula ou e, e Parágrafo N. Divide pelos limites explícitos das perguntas, inclusive quando a numeração do corpo não aparece. Ativa modo por pergunta por padrão nessa estrutura. Para 2026601, expande intervalos usando o mapa conhecido somente se a sequência completa de inícios coincidir. Destaque individual de parágrafo depende de identificação segura; áudio do grupo exige correspondência do mapa já validado. Artigo completo continua acessível. Normaliza referências bíblicas na reunião também. Testes com fixtures sintéticas do formato observado, ainda não com RTF real completo.
+
+
+## v2.3.18 — Reunião otimizada para TV sem rolagem manual
+
+Modo por pergunta obrigatório quando a estrutura está reconhecida. Remove alternância Artigo completo. Fonte TV inicial 20 px (32 menos três passos de 4), respeita o tamanho preferido e ajusta automaticamente até 18 px para caber. Se ainda houver excesso, páginas discretas de continuação com sobreposição de uma linha para evitar perdas; texto original preservado. Celular mantém rolagem. Foto contextual ocupa melhor a coluna. Recalcula após mudança de pergunta, fonte, tamanho da janela, estado de áudio e carregamento da galeria. Sem auto-scroll por destaque na TV. Se não identificar nenhuma pergunta, mantém leitura integral como fallback para não perder acesso ao conteúdo. Testes sintáticos, DOM e simulação geométrica de paginação; dimensões/legibilidade na LG ainda não testadas.
