@@ -422,3 +422,8 @@ Reuniões com cartões próprios para Vida e Ministério e Estudo de A Sentinela
 ## v2.3.1 — Identificação local do material da semana
 
 Metadados e links oficiais conferidos manualmente para as semanas ISO 49–51 de 2026; nenhuma coleta automatizada de HTML ou publicação. O leitor procura a seção correta nos EPUBs locais pelo identificador documental, título exato associado à edição ou data semanal com ano comprovado. Ambiguidades mantêm seleção manual. Ao importar a edição correta, abre automaticamente quando a correspondência é única. Link à programação oficial e à edição para download; outros períodos não recebem títulos presumidos, mas a identificação local por data continua disponível. Não há download automático do conteúdo, proxy, nem redistribuição de texto; respeitar termos oficiais. Testes sintáticos e simulados, ainda sem EPUB real ou teste de TV.
+
+
+## v2.3.2 — Catálogo de reuniões no Cloudflare
+
+Endpoint GET /api/meeting-catalog restrito às edições mapeadas. Retorna apenas URLs oficiais de arquivos, não o conteúdo; diagnóstico HEAD opcional informa CORS e status sem baixar o corpo. Ao iniciar preparação, tenta obter EPUB diretamente no navegador, processa localmente e abre a seção quando há identificação única. Falhas oferecem o endereço oficial para download/importação. Não replica o processamento de texto do endpoint diário no servidor; não presume autorização editorial. Testes simulados, disponibilidade de EPUB/CORS ainda precisa ser verificada no ambiente real.

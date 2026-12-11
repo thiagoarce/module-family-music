@@ -16,5 +16,17 @@ function find(books,w,k){var m=meta(w,k),matches=[];(books||[]).forEach(function
 // A heading/date alone may recur annually. Require issue filename year or the explicit year in the date heading.
 var yearOK=issue(b).slice(0,4)===String(w.start.getFullYear())||issue(b).slice(0,4)===String(w.end.getFullYear())||lines.some(function(t){return dateMatch(t,w)&&new RegExp("\\b"+w.end.getFullYear()+"\\b").test(String(t));});
 if(doc||title||date&&yearOK)matches.push({book:b,index:i,score:doc?3:title?2:1});});});if(!matches.length)return null;var best=Math.max.apply(null,matches.map(function(x){return x.score;})),top=matches.filter(function(x){return x.score===best;});return top.length===1?top[0]:null;}
-root.FamilyMeetingMaterial={meta:meta,find:find,kind:kind,dateMatch:dateMatch,issue:issue};
+async function download(w,k,store,onStage){
+ var m=meta(w,k);if(!m)throw Error("Edição da semana ainda não identificada.");var pub=k==="midweek"?"mwb":"w";
+ if(onStage)onStage("Consultando catálogo oficial…");
+ var r=await fetch("/api/meeting-catalog?pub="+pub+"&issue="+m.issue,{credentials:"omit",cache:"no-store"}),d=await r.json();if(!r.ok)throw Error(d.error||"Catálogo indisponível.");
+ var link=d.links&&d.links.EPUB;if(d.pub!==pub||d.issue!==m.issue||!link)throw Error("EPUB oficial não encontrado.");
+ function safe(s){try{var u=new URL(s);return u.protocol==="https:"&&!u.port&&!u.username&&!u.password&&(u.hostname==="jw-cdn.org"||/\.jw-cdn\.org$/.test(u.hostname))&&u.pathname.split("/").pop().toLowerCase()===(pub+"_T_"+m.issue+".epub").toLowerCase();}catch(e){return false;}}
+ if(!safe(link.url)||String(link.filename).toLowerCase()!==(pub+"_T_"+m.issue+".epub").toLowerCase())throw Error("Link oficial inválido.");
+ if(onStage)onStage("Baixando EPUB diretamente da fonte…");var file,controller=typeof AbortController!=="undefined"?new AbortController():null,timer=controller?setTimeout(function(){controller.abort();},30000):null;
+ try{file=await fetch(link.url,{mode:"cors",credentials:"omit",redirect:"follow",signal:controller?controller.signal:undefined});if(!file.ok||file.type==="opaque"||!safe(file.url||link.url)||Number(file.headers.get("Content-Length"))>store.maxBytes)throw Error("Resposta de download inválida.");var blob=await file.blob();if(blob.size>store.maxBytes)throw Error("EPUB acima do limite.");}
+ catch(e){var err=Error("O navegador não conseguiu ler o EPUB diretamente da fonte (CORS, rede ou formato). Baixe o arquivo oficial e importe.");err.download=link.url;throw err;}finally{clearTimeout(timer);}
+ if(onStage)onStage("Identificando a matéria da semana…");return store.parseMeeting(await store.buffer(blob),link.filename);
+}
+root.FamilyMeetingMaterial={meta:meta,find:find,kind:kind,dateMatch:dateMatch,issue:issue,download:download};
 })(window);
