@@ -475,3 +475,8 @@ Quando ambos os recortes oficiais estão mapeados, prepara Bíblia e artigo ante
 ## v2.3.11 — Banco de anúncios estáticos
 
 Inclui MP3 local `audio/comment.mp3` como ligação antes de comentários oficiais mapeados. `scripts/generate-study-voice.py` gera um banco PT-BR de 268 anúncios genéricos com eSpeak e FFmpeg (dias, meses, livros, números 1–176 e conectores), em `audio/study-voice.mp3` e `audio/study-voice.json`. Quando os dois arquivos estiverem disponíveis, a fila monta data e referência bíblica a partir dos marcadores, sem TTS do navegador. Se estiverem ausentes, mantém o fluxo anterior com a frase de ligação. Não sintetiza publicações nem resolve os intervalos de comentários ainda não mapeados. O gerador pode ser executado com `python3 scripts/generate-study-voice.py` após instalar espeak-ng e ffmpeg. O banco completo ainda não foi gerado nesta revisão.
+
+
+## v2.3.12 — Recuperação do áudio diário
+
+Banco estático gerado em main (268 marcadores). Falhas nos anúncios de data/referência ou frase de ligação não cancelam o áudio oficial; a fila pula a etapa opcional. Falhas essenciais identificam etapa e código MediaError, com tentativa pelo mesmo botão. URL absoluta e revisão de cache para o banco. Sem alteração de conteúdo ou novos intervalos de artigos; comentário de 11/12 ainda não mapeado. Testes simulados de recuperação e sintaxe; implantação e reprodução LG não verificadas.

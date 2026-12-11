@@ -27,10 +27,10 @@ async function loadDaily(plan,date){
  if(plan.article){try{article=await load("article",plan.article);}catch(e){missing="Gravação do comentário indisponível.";} }
  else missing="Trecho da Sentinela ainda não sincronizado.";
  var intro=[],bridge=[];
- try{var r=await fetch("/audio/study-voice.json",{cache:"force-cache"});if(!r.ok)throw Error("Banco de voz indisponível");var bank=await r.json();if(bank.version!==1||bank.url!=="/audio/study-voice.mp3"||!bank.cues)throw Error("Banco inválido");var ref=plan.bible,keys=[];
+ try{var r=await fetch("/audio/study-voice.json?v=1",{cache:"no-cache"});if(!r.ok)throw Error("Banco de voz indisponível");var bank=await r.json();if(bank.version!==1||bank.url!=="/audio/study-voice.mp3"||!bank.cues)throw Error("Banco inválido");var ref=plan.bible,keys=[];
  if(date instanceof Date&&!isNaN(date.getTime()))keys.push("weekday-"+date.getDay(),date.getDate()===1?"first-day":"number-"+date.getDate(),"of","month-"+(date.getMonth()+1));
  keys.push("book-"+ref.book,"chapter","number-"+ref.chapter,ref.first===ref.last?"verse":"verses","number-"+ref.first);if(ref.first!==ref.last)keys.push("to","number-"+ref.last);
- function cue(k,stage){var c=bank.cues[k];if(!c||!Number.isFinite(c.start)||!Number.isFinite(c.end)||c.start<0||c.end<=c.start||c.end>1800||c.end-c.start>12)throw Error("Marcador de voz inválido");return {url:bank.url,start:c.start,end:c.end,label:k,stage:stage};}
+ function cue(k,stage){var c=bank.cues[k];if(!c||!Number.isFinite(c.start)||!Number.isFinite(c.end)||c.start<0||c.end<=c.start||c.end>1800||c.end-c.start>12)throw Error("Marcador de voz inválido");return {url:bank.url+"?v=1",start:c.start,end:c.end,label:k,stage:stage};}
  intro=keys.map(function(k){return cue(k,"intro");});if(article.length)bridge=[cue("comment","bridge")];
  }catch(e){intro=[];if(article.length)bridge=[{url:"/audio/comment.mp3",start:0,end:1.78,label:"O comentário diz",stage:"bridge"}];}
  return {clips:intro.concat(bible.map(function(c){return Object.assign({},c,{stage:"bible"});}),bridge,article.map(function(c){return Object.assign({},c,{stage:"commentary"});})),officialCommentary:article.length>0,missing:missing};
