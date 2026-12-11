@@ -407,3 +407,8 @@ Texto prioritário e mural lateral na TV, fotos levemente inclinadas, galeria ho
 ## v2.1.1 — Galeria resiliente
 
 No artigo 2025291, substituídos os dois links que falharam no iPhone por uma seleção de duas imagens em resolução XL, verificadas por abertura direta no CDN oficial: cnt_8 (foto já exibida, em enquadramento horizontal) e cnt_5 (§10, cancelamento de dívidas). Não repetir a mesma imagem com enquadramento diferente. As fotos só aparecem após carregamento real; erros removem os cartões e o visualizador navega apenas entre imagens carregadas. Se nenhuma carregar, exibe link ao artigo. Não houve verificação de todas as ilustrações; sem scraping, proxy ou cópias de imagens. Testes sintáticos e de navegação simulada; validar novamente no iPhone/TV.
+
+
+## v2.2.0 — Texto diário e Reuniões na navegação principal
+
+Quatro cartões equivalentes na home (Músicas, Programas espirituais, Texto diário, Reuniões), grade 2×2 compacta no celular, rotas independentes daily/meetings com histórico e estado de leitura existentes; #worship continua como alias do texto diário. Reuniões preserva seleção de semana, links oficiais e marcações (não adiciona leitor integrado de reunião). No celular, fonte inicial menor, título sem duplicação, controles avançados recolhidos em Mais e mural reduzido. Sem alterações de áudio, conteúdo ou servidor. Testes de sintaxe/IDs/rotas; validar em iPhone/TV.
