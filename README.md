@@ -520,3 +520,8 @@ Referências explícitas consecutivas na reunião são selecionáveis; janela co
 ## v2.3.20 — Sincronização semanal experimental
 
 Descoberta de A Sentinela da semana atual pelo calendário oficial e RTF por docid/edição; arquivos existentes preservados. Extrai metadados de perguntas, parágrafos e imagens relacionadas e valida correspondência dos marcadores com o RTF. Sem tempos estimados, sem armazenar publicações ou retransmitir mídia; autorização aplicável necessária. Artigo 2026601 preservado. Testes sintéticos; formato real HTML, catálogo e reprodução ainda não verificados. Vida e Ministério não alterada.
+
+
+## v2.3.21 — Vida e Ministério por partes
+
+Reconhece as três seções da apostila e partes numeradas com duração explícita, incluindo abertura e encerramento. Mantém todos os blocos do material em ordem, sem duplicar ou suprimir conteúdo. Usa o leitor por partes com seleção, duração, retomada local, ajuste automático de fonte e páginas na TV; referências bíblicas continuam interativas. Se o formato não puder ser reconhecido com segurança, mantém leitor convencional. Não adiciona áudio de partes, publicação de referência ou vídeos nesta revisão. Testes sintéticos baseados na estrutura oficial da semana de 7–13/12, não no RTF real completo.
