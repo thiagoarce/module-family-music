@@ -445,3 +445,8 @@ Reutiliza o parser RTF do texto diário em módulo compartilhado; POST /api/meet
 ## v2.3.5 — Navegação de estudo de A Sentinela
 
 Classificação conservadora de perguntas numeradas e parágrafos correspondentes em blocos distintos; requer a sequência numérica completa, sem alterar texto nem omitir material no modo completo. Quando reconhece grupos, mostra navegação por pergunta e opção de focar no trecho; TTS respeita o recorte selecionado. Se não reconhecer o formato real, preserva leitura integral sem inventar numeração. Não altera acesso a publicações ou processamento cloud. Testes sintáticos e exemplos sintéticos; formato real ainda requer validação visual.
+
+
+## v2.3.6 — Gravação oficial de A Sentinela
+
+Áudio integral do artigo selecionado (docid confirmado), consulta de metadados e reprodução direta da URL oficial, sem relay ou armazenamento de MP3. Reutiliza fluxo de preparação/gesto de reprodução para iOS; controles de pausa, retomada, posição e ±15 s. Leitura diária mantém clips existentes. GET /api/study-audio?kind=meeting&doc=2026601 inclui timing (IDs e intervalos oficiais) para diagnóstico; ainda não presume a associação entre IDs e números de parágrafos. Modo de trecho é desativado ao iniciar a faixa integral. Testes simulados; catálogo real, duração, reprodução e associação dos marcadores precisam de validação.
