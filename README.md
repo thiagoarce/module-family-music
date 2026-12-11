@@ -540,3 +540,8 @@ Oculta o caderno e controles de anotação na interface ampla/TV e em navegadore
 ## v2.3.24 — Leitura bíblica acompanhada
 
 A leitura semanal destaca o versículo conforme os marcadores oficiais de áudio e avança automaticamente páginas de cinco versículos. Pré-carrega a próxima página apenas em memória; erro de texto não impede áudio e permite tentar novamente. Pausa/continua sem reiniciar; avançar ou voltar manualmente reposiciona a gravação. Ajuste de fonte na TV até 18px; rolagem residual se cinco versículos excepcionalmente longos não couberem. Nenhuma alteração na leitura diária ou na Sentinela. Validação sintática e teste unitário de marcadores; reprodução real ainda precisa ser testada no aparelho.
+
+
+## v2.3.25 — Pesquisa por versículo na leitura semanal
+
+Selecionar o número do versículo abre painel de pesquisa, pausa a gravação e mantém página e posição. Referências cruzadas, Guia de Pesquisa e Índice são metadados consultados na Bíblia oficial, por referência única, com autorização e autenticação existentes. Sem conteúdo gerado, sem cache persistente. Listas paginadas e links oficiais; referências cruzadas ainda são apresentadas como lista textual, publicações abrem na fonte oficial, não no leitor. A estrutura real de HTML não foi inspecionada diretamente; validação com exemplos sintéticos e fallback à fonte. Nenhuma alteração no texto diário ou Sentinela.
