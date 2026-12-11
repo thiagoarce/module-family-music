@@ -480,3 +480,8 @@ Inclui MP3 local `audio/comment.mp3` como ligação antes de comentários oficia
 ## v2.3.12 — Recuperação do áudio diário
 
 Banco estático gerado em main (268 marcadores). Falhas nos anúncios de data/referência ou frase de ligação não cancelam o áudio oficial; a fila pula a etapa opcional. Falhas essenciais identificam etapa e código MediaError, com tentativa pelo mesmo botão. URL absoluta e revisão de cache para o banco. Sem alteração de conteúdo ou novos intervalos de artigos; comentário de 11/12 ainda não mapeado. Testes simulados de recuperação e sintaxe; implantação e reprodução LG não verificadas.
+
+
+## v2.3.13 — Comentário oficial de 11/12
+
+Ativa a fila de A Sentinela para o artigo 2025291, com marcadores 7, 8, 39 e 9 e verificação dos limites enviados no diagnóstico. A associação é inferida pela ordem do artigo; o marcador 39 é material complementar do §2 e ainda precisa de conferência auditiva. A leitura utiliza parágrafos originais completos, não uma reprodução literal do resumo diário. Exclui perguntas numeradas. A frase de ligação usa o MP3 independente. Remove fallback de TTS em tempo real no botão de leitura diária, mantendo avisos de indisponibilidade. Não automatiza ainda o mapeamento de outros dias. Teste de catálogo e fila simulados; reprodução LG e implantação real pendentes.
