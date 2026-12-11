@@ -1,0 +1,41 @@
+name: Generate static study voice
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/generate-study-voice.py'
+      - '.github/workflows/study-voice.yml'
+permissions:
+  contents: write
+concurrency:
+  group: study-voice-main
+  cancel-in-progress: false
+jobs:
+  generate:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install local speech encoder
+        run: sudo apt-get update && sudo apt-get install -y espeak-ng ffmpeg
+      - name: Generate and verify static announcements
+        run: |
+          python3 scripts/generate-study-voice.py
+          python3 - <<'PY'
+          import json, pathlib, subprocess
+          p=pathlib.Path("audio")
+          d=json.loads((p/"study-voice.json").read_text())
+          duration=float(subprocess.check_output(["ffprobe","-v","error","-show_entries","format=duration","-of","default=noprint_wrappers=1:nokey=1",str(p/"study-voice.mp3")]))
+          assert len(d["cues"])==268
+          assert all(0<=x["start"]<x["end"]<=duration for x in d["cues"].values())
+          print(len(d["cues"]), duration)
+          PY
+      - name: Commit generated assets
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add audio/study-voice.mp3 audio/study-voice.json
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m 'build: generate static Portuguese study announcements'
+          git push origin HEAD:main
