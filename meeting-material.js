@@ -38,5 +38,13 @@ async function download(w,k,store,onStage){
  catch(e){var err=Error("A fonte não permitiu ler o arquivo diretamente. Baixe o "+format.toUpperCase()+" indicado e importe; a seção será identificada pelo nome do arquivo verificado.");err.download=link.url;throw err;}finally{clearTimeout(timer);}
  if(onStage)onStage("Preparando leitura…");var buffer=await store.buffer(blob);if(format==="epub")return store.parseMeeting(buffer,link.filename);var b=store.parseMeetingRtf(buffer,link.filename,m.title);if(expectedFile(w,k).toLowerCase()===link.filename.toLowerCase()){b.meetingWeek=w.key;b.meetingKind=k;}return b;
 }
-root.FamilyMeetingMaterial={meta:meta,find:find,kind:kind,dateMatch:dateMatch,issue:issue,download:download,expectedFile:expectedFile,selectRtf:selectRtf,importRtf:importRtf};
+async function cloud(w,k,key){
+ if(!/^[0-9a-f]{48}$/.test(String(key||"")))throw Error("Conecte sua biblioteca familiar em Ajustes.");
+ var m=meta(w,k),filename=expectedFile(w,k);if(!m||!filename)throw Error("Arquivo da semana ainda não confirmado.");
+ var r=await fetch("/api/meeting-reading?week="+encodeURIComponent(w.key)+"&kind="+encodeURIComponent(k),{method:"POST",credentials:"omit",cache:"no-store",headers:{Authorization:"Bearer "+key}}),d=await r.json();
+ if(!r.ok){var err=Error(d.error||"Leitura online indisponível.");err.code=d.code||"";throw err;}
+ var p=d.sections&&d.sections[0];if(d.privateReading!==true||d.week!==w.key||d.kind!==k||d.filename!==filename||!Array.isArray(d.sections)||d.sections.length!==1||!p||p.title!==m.title||!Array.isArray(p.blocks)||p.blocks.length<3||p.blocks.length>800||p.blocks.some(function(b){return !b||typeof b.text!=="string"||["p","h"].indexOf(b.kind)<0;})||p.blocks.reduce(function(n,b){return n+b.text.length;},0)>120000)throw Error("Resposta incompatível com a reunião selecionada.");
+ return {id:"cloud-"+filename.toLowerCase(),title:m.title,year:0,sections:[p],privateReading:true};
+}
+root.FamilyMeetingMaterial={cloud:cloud,meta:meta,find:find,kind:kind,dateMatch:dateMatch,issue:issue,download:download,expectedFile:expectedFile,selectRtf:selectRtf,importRtf:importRtf};
 })(window);

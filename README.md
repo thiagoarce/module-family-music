@@ -435,3 +435,8 @@ Diagnóstico meeting-catalog revisão 2: lista metadados de RTF por faixa/docume
 ## v2.3.3 — RTF individual por reunião
 
 Usa metadados do catálogo oficial com faixa e data; prioriza RTF individual, com correspondência dos nomes verificados nas semanas 49–53/2026 (exceto Sentinela 49, faixa ainda não confirmada). Corrige mojibake para comparação; valida extensão, host, edição e data. Parser RTF local mantém o artigo completo. Importação do arquivo exato da reunião abre o leitor automaticamente. O catálogo é consultado via Cloudflare, sem servir o corpo dos RTFs. CORS ausente no HEAD fornecido pelo usuário; download direto pode falhar, então disponibiliza link do arquivo individual. Não promete leitura online integral sem permissão de redistribuição. Testes simulados; parser real e implantação ainda requerem validação.
+
+
+## v2.3.4 — Leitura online privada das reuniões
+
+Reutiliza o parser RTF do texto diário em módulo compartilhado; POST /api/meeting-reading valida a chave familiar pelo D1, exige STUDY_CLOUD_AUTHORIZED=true, aceita apenas a semana atual no horário de Brasília e um dos dois tipos. URLs individuais confirmados para W50–W53/2026. Sem conteúdo persistido no servidor ou no IndexedDB para leitura online, sem proxy arbitrário, sem cache de respostas, sem rota GET de conteúdo. A autorização de implantação existente só deve estar habilitada quando houver permissão aplicável para esse processamento das publicações; não equivale a licença editorial. O leitor prioriza material local já vinculado, depois leitura privada online, sem repetir downloads bloqueados por CORS. Mantém importação local e links oficiais. Testes sintáticos, datas e parser sintético; implantação e RTF reais ainda não testados.
