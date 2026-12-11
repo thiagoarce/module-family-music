@@ -535,3 +535,8 @@ Vida e Ministério oferece Leitura e joias, Estudo bíblico de congregação, No
 ## v2.3.23 — Leitura bíblica sem anotações na TV
 
 Oculta o caderno e controles de anotação na interface ampla/TV e em navegadores identificados como smart TV. Números dos versículos permanecem visíveis, sem botões de joias. Em telas compactas não identificadas como TV, o caderno continua opcional e local; nenhum dado existente é apagado. Sem alteração no áudio ou na consulta bíblica. Testes estáticos; confirmar layout no aparelho.
+
+
+## v2.3.24 — Leitura bíblica acompanhada
+
+A leitura semanal destaca o versículo conforme os marcadores oficiais de áudio e avança automaticamente páginas de cinco versículos. Pré-carrega a próxima página apenas em memória; erro de texto não impede áudio e permite tentar novamente. Pausa/continua sem reiniciar; avançar ou voltar manualmente reposiciona a gravação. Ajuste de fonte na TV até 18px; rolagem residual se cinco versículos excepcionalmente longos não couberem. Nenhuma alteração na leitura diária ou na Sentinela. Validação sintática e teste unitário de marcadores; reprodução real ainda precisa ser testada no aparelho.
