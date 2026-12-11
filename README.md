@@ -500,3 +500,8 @@ Modo por pergunta com botão único de reprodução/pausa/retomada. Usa interval
 ## v2.3.16 — Imagens da reunião por pergunta
 
 Links oficiais diretos das três imagens do artigo 2026601 confirmados na publicação (parágrafos 1, 9–10 e 14). Não copia nem retransmite imagens. Filtra galeria por interseção do intervalo do grupo com o intervalo da imagem, abre automaticamente e oculta quando não há imagem; artigo integral mostra todas. Ampliação preservada. Evita recriar imagens ao atualizar o mesmo grupo. Se falharem todas as imagens na reunião, libera espaço do leitor. Outros artigos ainda dependem de metadados confirmados, sem supor URLs. Testes sintáticos, DOM e filtro; carregamento real na LG pendente.
+
+
+## v2.3.17 — Reconhecimento de perguntas no RTF acessível
+
+O formato exibido no aparelho usa `Pergunta 1.` em vez de apenas `1.`. Reconhece agora Pergunta/Perguntas, intervalos com hífen, vírgula ou e, e Parágrafo N. Divide pelos limites explícitos das perguntas, inclusive quando a numeração do corpo não aparece. Ativa modo por pergunta por padrão nessa estrutura. Para 2026601, expande intervalos usando o mapa conhecido somente se a sequência completa de inícios coincidir. Destaque individual de parágrafo depende de identificação segura; áudio do grupo exige correspondência do mapa já validado. Artigo completo continua acessível. Normaliza referências bíblicas na reunião também. Testes com fixtures sintéticas do formato observado, ainda não com RTF real completo.
