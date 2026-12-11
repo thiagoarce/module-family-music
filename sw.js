@@ -1,7 +1,7 @@
-/* Family Media v2.3.4: cache only public app shell, never user data or media. */
-const RELEASE="2.3.4", CACHE="family-media-shell-v234";
+/* Family Media v2.3.5: cache only public app shell, never user data or media. */
+const RELEASE="2.3.5", CACHE="family-media-shell-v235";
 const PREFIX="family-media-shell-";
-const STATIC=["/","/remote.html","/qr-local.js","/family-sync-core.js?v=14","/pwa.js?v=234","/offline-audio.js?v=199","/vendor/jszip-3.10.1.min.js","/epub-reader.js?v=233","/meeting-material.js?v=234","/study-audio.js?v=208","/study-gallery.js?v=211","/manifest.webmanifest","/icons/family-180.png","/icons/family-192.png","/icons/family-512.png"];
+const STATIC=["/","/remote.html","/qr-local.js","/family-sync-core.js?v=14","/pwa.js?v=235","/offline-audio.js?v=199","/vendor/jszip-3.10.1.min.js","/epub-reader.js?v=233","/meeting-material.js?v=234","/meeting-study.js?v=235","/study-audio.js?v=208","/study-gallery.js?v=211","/manifest.webmanifest","/icons/family-180.png","/icons/family-192.png","/icons/family-512.png"];
 const PAGES=new Map([["/","/"],["/index.html","/"],["/remote.html","/remote.html"],["/remote","/remote.html"]]);
 const ASSETS=new Set(STATIC.filter(x=>x!=="/"&&x!=="/remote.html"));
 function cacheKey(request,origin){
