@@ -392,3 +392,8 @@ Reprodução direta de intervalos da Bíblia a partir de marcadores verseNumber 
 ## v2.0.8 — Áudio bíblico e diagnóstico de disponibilidade
 
 Reconhecimento de referências com caracteres invisíveis e citações iniciais unidas ao comentário; referências verificadas de 10 e 11/12/2026 para o texto diário identificado. Botão bíblico explícito, inclusive quando indisponível, e link do artigo de 11/12 enquanto os IDs de parágrafo aguardam validação. Diagnóstico ` /api/study-audio-probe?case=dec11&compact=1 ` para Isaías 55:7 e artigo 2025291. Sem mapeamento presumido dos parágrafos. Sem ampliação de acesso à publicação. Testes sintáticos e simulados; verificar iPhone após deploy.
+
+
+## v2.0.9 — Anúncio híbrido do texto diário
+
+Ao preparar o áudio bíblico, o leitor oferece Ouvir com anúncio (data da seção e referência por voz local em português, seguida do intervalo oficial do versículo) e Só versículo (sem TTS). O anúncio não lê o versículo nem o comentário e só ocorre uma vez por sequência. Sem voz compatível, segue diretamente à gravação oficial. Cancelamento ao fechar, trocar mídia ou ocultar a página; proteção de callbacks antigos e timeout. Se o navegador bloquear a reprodução automática após o TTS, oferece Reproduzir áudio sem repetir o anúncio. Nenhuma alteração ao mapeamento de A Sentinela ou ao servidor. Testes simulados; validar a transição real no iPhone e na TV.
