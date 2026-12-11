@@ -427,3 +427,6 @@ Metadados e links oficiais conferidos manualmente para as semanas ISO 49–51 de
 ## v2.3.2 — Catálogo de reuniões no Cloudflare
 
 Endpoint GET /api/meeting-catalog restrito às edições mapeadas. Retorna apenas URLs oficiais de arquivos, não o conteúdo; diagnóstico HEAD opcional informa CORS e status sem baixar o corpo. Ao iniciar preparação, tenta obter EPUB diretamente no navegador, processa localmente e abre a seção quando há identificação única. Falhas oferecem o endereço oficial para download/importação. Não replica o processamento de texto do endpoint diário no servidor; não presume autorização editorial. Testes simulados, disponibilidade de EPUB/CORS ainda precisa ser verificada no ambiente real.
+
+
+Diagnóstico meeting-catalog revisão 2: lista metadados de RTF por faixa/documento, mesmo quando o nome não coincide com o arquivo de edição integral. HEAD de até três candidatos para verificar CORS e disponibilidade. Não baixa corpo de publicações, não altera leitor nem presume que RTF exista para cada artigo. Validação sintática e de URLs simulada.
