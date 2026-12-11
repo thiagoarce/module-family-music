@@ -8,8 +8,8 @@ function marker(t,id,bible){const rows=t.markers?.markers;if(!Array.isArray(rows
 export async function onRequestGet({request}){
  const answer=(data,status=200)=>Response.json(data,{status,headers:{"Cache-Control":status===200?"public, max-age=3600":"no-store","X-Content-Type-Options":"nosniff"}});
  const q=new URL(request.url).searchParams,kind=q.get("kind"),book=Number(q.get("book")),chapter=Number(q.get("chapter")),first=Number(q.get("first")),last=Number(q.get("last")||first),doc=Number(q.get("doc")),bible=kind==="bible",meeting=kind==="meeting";
- const ints=[book,chapter,first,last].every(Number.isInteger);
- if(bible?(!ints||book<1||book>66||chapter<1||chapter>150||first<1||last>176||last<first||last-first>9):(meeting?!meetingDocs.has(doc):kind!=="article"||!Object.prototype.hasOwnProperty.call(mapped,doc)))return answer({error:"Referência não disponível."},400);
+ const whole=bible&&q.get("whole")==="1",ints=[book,chapter,first,last].every(Number.isInteger);
+ if(bible?(!ints||book<1||book>66||chapter<1||chapter>150||(!whole&&(first<1||last>176||last<first||last-first>9))):(meeting?!meetingDocs.has(doc):kind!=="article"||!Object.prototype.hasOwnProperty.call(mapped,doc)))return answer({error:"Referência não disponível."},400);
  try{
  const query=bible?"pub=nwt&booknum="+book:"docid="+doc;
  const r=await fetch(BASE+query+"&txtCMSLang=T",{redirect:"manual",headers:{Accept:"application/json"},cf:{cacheEverything:true,cacheTtl:3600}});if(!r.ok)return answer({error:"Catálogo oficial indisponível."},502);
@@ -20,6 +20,7 @@ export async function onRequestGet({request}){
  const rows=Array.isArray(meta?.markers)?meta.markers:[],intervals=rows.slice(0,500).map(x=>{const id=x.mepsParagraphId,start=sec(x.startTime),len=sec(x.duration);return Number.isInteger(id)&&id>=0&&start!==null&&len!==null&&len>0&&start+len<=total+.1?{id,start,end:Number((start+len).toFixed(3))}:null;}).filter(Boolean);
  return answer({kind,doc,clips:[{url,start:0,end:total,id:doc,label:"Gravação oficial de A Sentinela"}],timing:{count:rows.length,valid:intervals.length,intervals}});}
  if(bible?(Number(meta?.bibleBookNumber)!==book||Number(meta?.bibleBookChapter)!==chapter):Number(meta?.documentId)!==doc)return answer({error:"Marcadores incompatíveis."},422);
+ if(whole){const numbers=(Array.isArray(meta?.markers)?meta.markers:[]).map(x=>x.verseNumber).filter(x=>Number.isInteger(x)&&x>0);if(!numbers.length||numbers.length>176||numbers.some((n,i)=>n!==i+1))return answer({error:"Versículos do capítulo não confirmados."},422);const verses=numbers.map(n=>marker(t,n,true)),url=audio(t.file?.url),total=Number(t.duration);if(!url||!Number.isFinite(total)||total<=0||total>3600||verses.some((v,i)=>!v||i&&v.start<verses[i-1].end-.05))return answer({error:"Marcadores do capítulo incompatíveis."},422);return answer({kind:"chapter",book,chapter,count:numbers.length,clip:{url,start:0,end:total,label:"Capítulo "+chapter},verses:verses.map(v=>({number:v.id,start:v.start,end:v.end}))});}
  const ids=bible?Array.from({length:last-first+1},(_,i)=>first+i):mapped[doc].ids,clips=ids.map((id,i)=>{const m=marker(t,id,bible);return m?{...m,label:bible?"Versículo "+id:mapped[doc].labels[i]}:null;});
  if(clips.some(x=>!x)||clips.some((x,i)=>i>0&&x.start<clips[i-1].end-.05)||!bible&&mapped[doc].bounds&&clips.some((c,i)=>Math.abs(c.start-mapped[doc].bounds[i][0])>.1||Math.abs(c.end-mapped[doc].bounds[i][1])>.1))return answer({error:"Intervalos não identificados com segurança."},422);
  return answer({kind,clips});

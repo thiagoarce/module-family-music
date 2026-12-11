@@ -24,5 +24,6 @@ function analyze(blocks){if(!Array.isArray(blocks)||!blocks.length)return {group
  if(!groups.length||groups[0].question!==0||groups[groups.length-1].end!==blocks.length||groups.some(function(g,i){return i&&g.question!==groups[i-1].end;}))return {groups:[],roles:roles};
  groups.forEach(function(g,i){roles[g.heading]={type:"question",group:i};});
  return {groups:groups,roles:roles,midweek:true};}
-root.FamilyMidweekStudy={analyze:analyze};
+function preparation(plan){var g=plan&&plan.groups||[],areas=[{id:"reading",label:"Leitura e joias",groups:[]},{id:"study",label:"Estudo bíblico de congregação",groups:[]},{id:"life",label:"Nossa Vida Cristã",groups:[]},{id:"ministry",label:"Ministério",groups:[]}];g.forEach(function(x,i){if(x.category===labels[0])areas[0].groups.push(i);else if(x.category===labels[1])areas[3].groups.push(i);else if(x.category===labels[2])areas[/estudo biblico de congregacao/.test(norm(x.label))?1:2].groups.push(i);});return areas;}
+root.FamilyMidweekStudy={analyze:analyze,preparation:preparation};
 })(window);

@@ -525,3 +525,8 @@ Descoberta de A Sentinela da semana atual pelo calendário oficial e RTF por doc
 ## v2.3.21 — Vida e Ministério por partes
 
 Reconhece as três seções da apostila e partes numeradas com duração explícita, incluindo abertura e encerramento. Mantém todos os blocos do material em ordem, sem duplicar ou suprimir conteúdo. Usa o leitor por partes com seleção, duração, retomada local, ajuste automático de fonte e páginas na TV; referências bíblicas continuam interativas. Se o formato não puder ser reconhecido com segurança, mantém leitor convencional. Não adiciona áudio de partes, publicação de referência ou vídeos nesta revisão. Testes sintéticos baseados na estrutura oficial da semana de 7–13/12, não no RTF real completo.
+
+
+## v2.3.22 — Preparação por objetivos
+
+Vida e Ministério oferece Leitura e joias, Estudo bíblico de congregação, Nossa Vida Cristã e Ministério, com navegação por ambiente. Leitura abre capítulos do título semanal, áudio integral oficial e páginas de cinco versículos. Caderno local por semana e biblioteca, edição/exclusão, sem sincronização. Outros ambientes ainda exibem as partes da apostila. Pesquisa, vídeos e leitura vinculada do estudo de congregação pendentes. Testes sintéticos; validar na TV e com catálogo real.

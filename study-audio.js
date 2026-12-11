@@ -43,5 +43,7 @@ function references(text){
  while((m=rx.exec(source))&&out.length<50){var ref=bibleRef({blocks:[{kind:"p",text:m[2]+" "+m[3]+":"+m[4]+(m[6]?"-"+m[6]:"")}]});if(!ref||m[5]===","&&ref.last!==ref.first+1)continue;ref.label=ref.label.charAt(0).toUpperCase()+ref.label.slice(1);out.push({start:m.index+m[1].length,end:rx.lastIndex,ref:ref});}
  return out;
 }
-root.FamilyStudyAudio={plan:plan,bibleRef:bibleRef,load:load,loadDaily:loadDaily,validClip:validClip,references:references};
+function chapterRange(text){var m=/^(.+?)\s+(\d{1,3})(?:\s*[-–—]\s*(\d{1,3}))?$/.exec(String(text||"").replace(/\bcap[ií]tulos?\s*/gi,"").trim());if(!m)return null;var book=aliases[norm(m[1]).replace(/\.$/,"")],first=+m[2],last=+(m[3]||m[2]);if(!book||first<1||last<first||last>150||last-first>6)return null;var name=names[book-1].split("|")[0];return {book:book,name:name.charAt(0).toUpperCase()+name.slice(1),first:first,last:last};}
+async function loadChapter(book,chapter){var r=await fetch("/api/study-audio?kind=bible&whole=1&book="+book+"&chapter="+chapter),d=await r.json();if(!r.ok||d.kind!=="chapter"||d.book!==book||d.chapter!==chapter||!Number.isInteger(d.count)||d.count<1||d.count>176||!validClip(d.clip,3600)||d.clip.start!==0||!Array.isArray(d.verses)||d.verses.length!==d.count||d.verses.some(function(v,i){return v.number!==i+1||!Number.isFinite(v.start)||!Number.isFinite(v.end)||v.end<=v.start||v.end>d.clip.end+.1||v.start<(i?d.verses[i-1].end-.05:0);}))throw Error(d.error||"Capítulo não confirmado.");return d;}
+root.FamilyStudyAudio={plan:plan,bibleRef:bibleRef,load:load,loadDaily:loadDaily,validClip:validClip,references:references,chapterRange:chapterRange,loadChapter:loadChapter};
 })(window);
