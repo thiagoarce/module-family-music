@@ -515,3 +515,8 @@ Modo por pergunta obrigatório quando a estrutura está reconhecida. Remove alte
 ## v2.3.19 — Referências bíblicas interativas
 
 Referências explícitas consecutivas na reunião são selecionáveis; janela com áudio oficial e consulta privada ao texto, condicionada à autorização existente. Se a estrutura oficial não for reconhecida, oferece link oficial sem inventar texto. Retorna à pergunta sem reiniciar a leitura; interrompe áudio anterior. Listas não consecutivas e referências implícitas ainda não são interpretadas. Testes de sintaxe, DOM e parser; consulta real e navegação LG pendentes.
+
+
+## v2.3.20 — Sincronização semanal experimental
+
+Descoberta de A Sentinela da semana atual pelo calendário oficial e RTF por docid/edição; arquivos existentes preservados. Extrai metadados de perguntas, parágrafos e imagens relacionadas e valida correspondência dos marcadores com o RTF. Sem tempos estimados, sem armazenar publicações ou retransmitir mídia; autorização aplicável necessária. Artigo 2026601 preservado. Testes sintéticos; formato real HTML, catálogo e reprodução ainda não verificados. Vida e Ministério não alterada.

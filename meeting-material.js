@@ -4,7 +4,7 @@ var refs={
 "2026-W49":{midweek:{doc:202026405,title:"30 de novembro–6 de dezembro",issue:"202611"},watchtower:{doc:2026566,title:"Proteja-se contra “o espírito do mundo”",issue:"202609"}},
 "2026-W50":{midweek:{doc:202026406,title:"Ezequiel 3–4",issue:"202611"},watchtower:{doc:2026601,title:"Mostre que você é grato — Por que e como?",issue:"202610"}},
 "2026-W51":{midweek:{doc:202026407,title:"Ezequiel 5–6",issue:"202611"},watchtower:{doc:2026602,title:"É um privilégio poder participar em milagres modernos!",issue:"202610"}},
-"2026-W52":{midweek:{title:"Ezequiel 7–8",issue:"202611"},watchtower:{title:"Com bons amigos ‘podemos resistir’",issue:"202610"}},
+"2026-W52":{midweek:{title:"Ezequiel 7–8",issue:"202611"},watchtower:{doc:2026604,title:"Com bons amigos ‘podemos resistir’",issue:"202610"}},
 "2026-W53":{midweek:{title:"Ezequiel 9–10",issue:"202611"},watchtower:{title:"Tire tempo para o texto diário",issue:"202610"}}
 };
 var months=["janeiro","fevereiro","marco","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
@@ -40,11 +40,11 @@ async function download(w,k,store,onStage){
 }
 async function cloud(w,k,key){
  if(!/^[0-9a-f]{48}$/.test(String(key||"")))throw Error("Conecte sua biblioteca familiar em Ajustes.");
- var m=meta(w,k),filename=expectedFile(w,k);if(!m||!filename)throw Error("Arquivo da semana ainda não confirmado.");
+ var m=meta(w,k),filename=expectedFile(w,k);if((!m||!filename)&&k!=="watchtower")throw Error("Arquivo da semana ainda não confirmado.");
  var r=await fetch("/api/meeting-reading?week="+encodeURIComponent(w.key)+"&kind="+encodeURIComponent(k),{method:"POST",credentials:"omit",cache:"no-store",headers:{Authorization:"Bearer "+key}}),d=await r.json();
  if(!r.ok){var err=Error(d.error||"Leitura online indisponível.");err.code=d.code||"";throw err;}
- var p=d.sections&&d.sections[0];if(d.privateReading!==true||d.week!==w.key||d.kind!==k||d.filename!==filename||!Array.isArray(d.sections)||d.sections.length!==1||!p||p.title!==m.title||!Array.isArray(p.blocks)||p.blocks.length<3||p.blocks.length>800||p.blocks.some(function(b){return !b||typeof b.text!=="string"||["p","h"].indexOf(b.kind)<0;})||p.blocks.reduce(function(n,b){return n+b.text.length;},0)>120000)throw Error("Resposta incompatível com a reunião selecionada.");
- return {id:"cloud-"+filename.toLowerCase(),title:m.title,year:0,sections:[p],privateReading:true};
+ var p=d.sections&&d.sections[0];if(d.privateReading!==true||d.week!==w.key||d.kind!==k||(filename?d.filename!==filename:!/^w_T_20\d{4}_[0-9]{2}\.rtf$/i.test(d.filename))||!Array.isArray(d.sections)||d.sections.length!==1||!p||(m?p.title!==m.title:typeof p.title!=="string"||!p.title)||!Array.isArray(p.blocks)||p.blocks.length<3||p.blocks.length>800||p.blocks.some(function(b){return !b||typeof b.text!=="string"||["p","h"].indexOf(b.kind)<0;})||p.blocks.reduce(function(n,b){return n+b.text.length;},0)>120000)throw Error("Resposta incompatível com a reunião selecionada.");
+ var doc=Number(d.doc),source=Number.isInteger(doc)&&doc>=1000000&&doc<=999999999?{doc:doc,title:p.title,url:"https://wol.jw.org/pt/wol/d/r5/lp-t/"+doc}:m;return {id:"cloud-"+d.filename.toLowerCase(),title:p.title,year:0,sections:[p],privateReading:true,meetingSource:source,meetingSync:d.sync&&d.sync.doc===doc?d.sync:null};
 }
 root.FamilyMeetingMaterial={cloud:cloud,meta:meta,find:find,kind:kind,dateMatch:dateMatch,issue:issue,download:download,expectedFile:expectedFile,selectRtf:selectRtf,importRtf:importRtf};
 })(window);

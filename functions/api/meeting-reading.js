@@ -1,4 +1,5 @@
 import {rtfRows} from "../_shared/study-rtf.js";
+import {discoverWatchtower,meetingSync} from "../_shared/meeting-sync.js";
 // Individual public RTF file locations confirmed in official catalog diagnostics.
 // No arbitrary URL input, public reading route, bulk downloads, or content persistence.
 const refs={
@@ -23,8 +24,8 @@ export async function onRequestPost({request,env}){
  const q=new URL(request.url).searchParams,week=q.get("week"),kind=q.get("kind");
  if(kind!=="midweek"&&kind!=="watchtower")return reply({error:"Tipo de reunião inválido."},400);
  if(week!==weekAt(Date.now()))return reply({error:"Leitura online limitada à semana atual (horário de Brasília).",code:"WEEK_LIMIT"},400);
- const m=refs[week]?.[kind];if(!m)return reply({error:"Arquivo desta semana ainda não confirmado. Abra a programação oficial.",code:"NOT_MAPPED"},404);
- const c=new AbortController(),timer=setTimeout(()=>c.abort(),15000);
- try{const r=await fetch(m.url,{redirect:"manual",signal:c.signal,headers:{Accept:"application/rtf, text/rtf, */*"}});if(!r.ok){if(r.body)await r.body.cancel();return reply({error:"Fonte oficial retornou HTTP "+r.status,code:"SOURCE_HTTP"},502);}const section=buildSection(await readBytes(r),m.title);return reply({privateReading:true,week,kind,filename:m.file,sections:[section]});}
+ let m=refs[week]?.[kind];const knownDocs={"2026-W50":2026601,"2026-W51":2026602,"2026-W52":2026604};
+ const c=new AbortController(),timer=setTimeout(()=>c.abort(),25000);
+ try{if(!m&&kind==="watchtower")m=await discoverWatchtower(week,c.signal);if(!m)return reply({error:"Arquivo da semana não confirmado.",code:"NOT_MAPPED"},404);const r=await fetch(m.url,{redirect:"manual",signal:c.signal,headers:{Accept:"application/rtf, text/rtf, */*"}});if(!r.ok){if(r.body)await r.body.cancel();return reply({error:"Fonte oficial retornou HTTP "+r.status,code:"SOURCE_HTTP"},502);}const section=buildSection(await readBytes(r),m.title);let doc=kind==="watchtower"?(m.doc||knownDocs[week]||0):0,sync=null;if(kind==="watchtower"&&!doc){try{const candidate=await discoverWatchtower(week,c.signal);if(candidate.file===m.file)doc=candidate.doc;}catch{}}if(doc&&doc!==2026601){try{sync=await meetingSync(doc,c.signal);}catch{}}return reply({privateReading:true,week,kind,filename:m.file,sections:[section],doc,sync});}
  catch{return reply({error:"Não foi possível processar o RTF da reunião.",code:"RTF_PROCESS"},502);}finally{clearTimeout(timer);}
 }
