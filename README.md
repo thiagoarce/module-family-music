@@ -465,3 +465,8 @@ Leitor diário datado: 24 px padrão TV (dois cliques A− a partir de 32 px), 2
 ## v2.3.9 — Entrada direta no texto diário
 
 A navegação abre o texto do dia sem tela intermediária. Busca somente material local já existente ou leitura privada online, com cancelamento por mudança de tela, limite de espera e estado explícito de erro/repetição. Não tenta baixar nem oferece importação nesse fluxo. Histórico acessível por botão discreto dentro do leitor; material anterior apenas se já disponível localmente. Sair/Concluir retorna ao início. Controles legados de biblioteca preservados ocultos para não apagar dados existentes; reuniões não alteradas. Validação sintática/DOM/versão; execução real na TV pendente.
+
+
+## v2.3.10 — Fila de áudio oficial no texto diário
+
+Quando ambos os recortes oficiais estão mapeados, prepara Bíblia e artigo antes de reproduzir e encadeia os intervalos na mesma instância de áudio. Se o navegador bloquear uma transição, o mesmo botão oferece continuar o comentário. Quando o recorte de A Sentinela ainda não está mapeado, narra localmente se houver voz PT; caso contrário informa explicitamente a indisponibilidade. 10/12/2026 tem mapeamento confirmado; 11/12/2026 (doc 2025291) ainda precisa dos marcadores reais. Sem atribuir intervalos por suposição. A gravação original pode incluir conteúdo omitido no texto diário. Testes sintáticos e fila simulada, reprodução real pendente.

@@ -21,5 +21,12 @@ function plan(book,part){var ref=bibleRef(part),article=null,source=null;
  return {bible:ref,article:article,source:source};}
 function validClip(c,max){if(!c||!Number.isFinite(c.start)||!Number.isFinite(c.end)||c.start<0||c.end<=c.start||c.end-c.start>(max||600)||typeof c.label!=="string")return false;try{var u=new URL(c.url);return u.protocol==="https:"&&!u.username&&!u.password&&!u.port&&(u.hostname==="jw-cdn.org"||/\.jw-cdn\.org$/.test(u.hostname))&&/\.mp3$/i.test(u.pathname);}catch(e){return false;}}
 async function load(kind,ref){var q=kind==="bible"?"book="+ref.book+"&chapter="+ref.chapter+"&first="+ref.first+"&last="+ref.last:"doc="+ref.doc;var r=await fetch("/api/study-audio?kind="+kind+"&"+q),d=await r.json();if(!r.ok||d.kind!==kind||!Array.isArray(d.clips)||!d.clips.length||d.clips.length>10||!d.clips.every(function(c){return validClip(c,kind==="meeting"?3600:600);})||kind==="meeting"&&(d.doc!==ref.doc||d.clips.length!==1||d.clips[0].id!==ref.doc||d.clips[0].start!==0))throw Error(d.error||"Áudio oficial indisponível.");if(kind==="meeting"){d.clips.timing=d.timing;d.clips[0].label="Gravação oficial de A Sentinela";}return d.clips;}
-root.FamilyStudyAudio={plan:plan,bibleRef:bibleRef,load:load,validClip:validClip};
+async function loadDaily(plan){
+ if(!plan||!plan.bible)throw Error("Referência bíblica não identificada.");
+ var bible=await load("bible",plan.bible),article=[],missing="";
+ if(plan.article){try{article=await load("article",plan.article);}catch(e){missing="Gravação do comentário indisponível.";} }
+ else missing="Trecho da Sentinela ainda não sincronizado.";
+ return {clips:bible.map(function(c){return Object.assign({},c,{stage:"bible"});}).concat(article.map(function(c){return Object.assign({},c,{stage:"commentary"});})),officialCommentary:article.length>0,missing:missing};
+}
+root.FamilyStudyAudio={plan:plan,bibleRef:bibleRef,load:load,loadDaily:loadDaily,validClip:validClip};
 })(window);

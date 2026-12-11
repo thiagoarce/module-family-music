@@ -1,7 +1,7 @@
-/* Family Media v2.3.9: cache only public app shell, never user data or media. */
-const RELEASE="2.3.9", CACHE="family-media-shell-v239";
+/* Family Media v2.3.10: cache only public app shell, never user data or media. */
+const RELEASE="2.3.10", CACHE="family-media-shell-v2310";
 const PREFIX="family-media-shell-";
-const STATIC=["/","/remote.html","/qr-local.js","/family-sync-core.js?v=14","/pwa.js?v=239","/offline-audio.js?v=199","/vendor/jszip-3.10.1.min.js","/epub-reader.js?v=239","/meeting-material.js?v=234","/meeting-study.js?v=237","/daily-reader.js?v=238","/study-audio.js?v=237","/study-gallery.js?v=211","/manifest.webmanifest","/icons/family-180.png","/icons/family-192.png","/icons/family-512.png"];
+const STATIC=["/","/remote.html","/qr-local.js","/family-sync-core.js?v=14","/pwa.js?v=2310","/offline-audio.js?v=199","/vendor/jszip-3.10.1.min.js","/epub-reader.js?v=239","/meeting-material.js?v=234","/meeting-study.js?v=237","/daily-reader.js?v=238","/study-audio.js?v=2310","/study-gallery.js?v=211","/manifest.webmanifest","/icons/family-180.png","/icons/family-192.png","/icons/family-512.png"];
 const PAGES=new Map([["/","/"],["/index.html","/"],["/remote.html","/remote.html"],["/remote","/remote.html"]]);
 const ASSETS=new Set(STATIC.filter(x=>x!=="/"&&x!=="/remote.html"));
 function cacheKey(request,origin){
