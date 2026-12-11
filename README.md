@@ -382,3 +382,8 @@ Diagnóstico de áudio rev. 3: `?compact=1` retorna intervalos em segundos dos m
 ### Teste manual de intervalos oficiais
 
 `/study-audio-test.html` contém somente os URLs oficiais e os intervalos reais do diagnóstico de 10/12/2026: Mt 19:6, e marcadores candidatos 20, 21, 88 do artigo 2025241. Selecionar, aguardar o seek, clicar em Reproduzir. Parada por timeupdate e intervalo de 50 ms (precisão real depende do aparelho). Não baixa nem hospeda arquivos, não modifica o player principal, não afirma a correspondência dos IDs internos com os parágrafos impressos. Teste sintático aprovado; reprodução e correspondência exigem audição real.
+
+
+## v2.0.7 — Áudio oficial no leitor
+
+Reprodução direta de intervalos da Bíblia a partir de marcadores verseNumber e referências reconhecidas no início do texto diário. Endpoint de metadados limitado à Bíblia (até 10 versículos) e ao mapeamento manual validado do artigo 2025241 (IDs 20 e 21; não inclui descrição 88). A leitura dos parágrafos originais é rotulada separadamente da narração do texto diário adaptado, que continua usando a voz local. Sem recorte, proxy ou armazenamento de áudio; nenhum novo acesso ao texto. Seleção, preparo e clique para reproduzir, com avanço entre intervalos e fallback a toque adicional quando autoplay bloqueado. Parada ao sair, mudar seção, esconder página ou iniciar mídia principal. O reconhecimento de referências é conservador; a correspondência automática de parágrafos ainda não está implementada. Metadados e reprodução de teste anteriores confirmados por usuário; testes da nova integração são simulados.
