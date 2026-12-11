@@ -495,3 +495,8 @@ Mantém os dois mapeamentos já testados. Para novas datas, interpreta a referê
 ## v2.3.15 — Consideração de A Sentinela por pergunta
 
 Modo por pergunta com botão único de reprodução/pausa/retomada. Usa intervalo oficial correspondente à pergunta e seus parágrafos somente quando o mapa de áudio e a estrutura local correspondem. Para no final do grupo e não avança automaticamente. Barra de progresso relativa ao trecho. Índice e modo salvos localmente, com artigo completo sempre disponível. Ativa modo por pergunta por padrão apenas se todos os 16 grupos do artigo 2026601 forem reconhecidos. Outros artigos mantêm leitura integral e áudio integral quando disponíveis; o mapa de sincronização ainda não é genérico. Não altera texto diário nem conteúdo de fontes. Testes sintáticos e de seleção de intervalos; confirmar na TV com RTF real.
+
+
+## v2.3.16 — Imagens da reunião por pergunta
+
+Links oficiais diretos das três imagens do artigo 2026601 confirmados na publicação (parágrafos 1, 9–10 e 14). Não copia nem retransmite imagens. Filtra galeria por interseção do intervalo do grupo com o intervalo da imagem, abre automaticamente e oculta quando não há imagem; artigo integral mostra todas. Ampliação preservada. Evita recriar imagens ao atualizar o mesmo grupo. Se falharem todas as imagens na reunião, libera espaço do leitor. Outros artigos ainda dependem de metadados confirmados, sem supor URLs. Testes sintáticos, DOM e filtro; carregamento real na LG pendente.
