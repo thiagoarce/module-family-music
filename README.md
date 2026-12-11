@@ -485,3 +485,8 @@ Banco estático gerado em main (268 marcadores). Falhas nos anúncios de data/re
 ## v2.3.13 — Comentário oficial de 11/12
 
 Ativa a fila de A Sentinela para o artigo 2025291, com marcadores 7, 8, 39 e 9 e verificação dos limites enviados no diagnóstico. A associação é inferida pela ordem do artigo; o marcador 39 é material complementar do §2 e ainda precisa de conferência auditiva. A leitura utiliza parágrafos originais completos, não uma reprodução literal do resumo diário. Exclui perguntas numeradas. A frase de ligação usa o MP3 independente. Remove fallback de TTS em tempo real no botão de leitura diária, mantendo avisos de indisponibilidade. Não automatiza ainda o mapeamento de outros dias. Teste de catálogo e fila simulados; reprodução LG e implantação real pendentes.
+
+
+## v2.3.14 — Resolução de áudio diário por referência
+
+Mantém os dois mapeamentos já testados. Para novas datas, interpreta a referência editorial no fim do texto, usa consulta privada autenticada (mesma autorização aplicável do leitor cloud) exclusivamente no dia corrente, identifica o link oficial exato, segue apenas redirecionamento oficial para artigo e associa números de parágrafos aos IDs explícitos da página e marcadores do catálogo MP3. Sem varredura em lote, armazenamento de HTML ou retransmissão de áudio; só retorna metadados. Falha fechada se faltar o número, houver IDs duplicados ou referência ambígua. Não inclui automaticamente notas/legendas de imagens; reproduz parágrafos originais completos. Formatos de referência bíblica por extenso e abreviações reconhecidos. Consultas automatizadas condicionadas à permissão editorial aplicável. Testes sintéticos; HTML oficial e execução Cloudflare ainda não validados.

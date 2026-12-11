@@ -9,7 +9,7 @@ var pattern=Object.keys(aliases).sort(function(a,b){return b.length-a.length;}).
 var re=new RegExp("(?:^|[^a-z0-9])("+pattern+")\\.?\\s*(\\d{1,3}):(\\d{1,3})(?:\\s*[-–—]\\s*(\\d{1,3}))?\\s*[.)]?\\s*$");
 var inlineRef=new RegExp("[—–]\\s*("+pattern+")\\.?\\s*(\\d{1,3})\\s*:\\s*(\\d{1,3})(?:\\s*[-–—]\\s*(\\d{1,3}))?(?:\\s*[.)]|(?=\\s|$))");
 function bibleRef(part){if(!part||!Array.isArray(part.blocks))return null;var texts=part.blocks.slice(0,4).filter(function(b){return b.kind!=="h";}).map(function(b){return String(b.text||"").trim();}).filter(Boolean);
- for(var i=0;i<Math.min(texts.length,2);i++){var t=norm(texts[i]),m=re.exec(t);if(i===0&&!m)m=inlineRef.exec(t.slice(0,600));if(!m||i===1&&t.replace(m[0],"").trim()||i===0&&m.index>600)continue;
+ for(var i=0;i<Math.min(texts.length,2);i++){var t=norm(texts[i]).replace(/\bcapitulo\s+(\d{1,3})\s*,?\s+versiculos?\s+(\d{1,3})/g,"$1:$2").replace(/(\d{1,3})\s+versiculos?\s+(\d{1,3})/g,"$1:$2"),m=re.exec(t);if(i===0&&!m)m=inlineRef.exec(t.slice(0,600));if(!m||i===1&&t.replace(m[0],"").trim()||i===0&&m.index>600)continue;
  var book=aliases[m[1]],chapter=Number(m[2]),first=Number(m[3]),last=Number(m[4]||first);if(m[1]==="jo"&&/(?:^|[^a-zÀ-ÿ0-9])Jó\.?\s*\d+:/i.test(texts[i]))book=18;
  if(chapter<1||chapter>150||first<1||last<first||last>176||last-first>9)return null;
  return {book:book,chapter:chapter,first:first,last:last,label:names[book-1].split("|")[0]+" "+chapter+":"+first+(last!==first?"-"+last:"")};}return null;}
@@ -18,14 +18,17 @@ function plan(book,part){var ref=bibleRef(part),article=null,source=null;
  var daily=book&&part&&book.year===2026&&book.month===12&&/^(?:cloud-daily-2026-12-\d+|daily-rtf-2026-12)$/.test(book.id||"");
  if(daily&&part.date==="12-10"){ref={book:40,chapter:19,first:6,last:6,label:"Mateus 19:6"};article={doc:2025241,label:"A Sentinela · §§ 12–13 (originais)"};}
  if(daily&&part.date==="12-11"){ref={book:23,chapter:55,first:7,last:7,label:"Isaías 55:7"};article={doc:2025291,label:"A Sentinela · §§ 1–3 (originais)"};source={doc:2025291,label:"A Sentinela · §§ 1–3",url:"https://wol.jw.org/pt/wol/d/r5/lp-t/2025291"};}
- return {bible:ref,article:article,source:source};}
+ var citation=null;if(part&&Array.isArray(part.blocks)){var tail=part.blocks.slice(-3).map(function(b){return String(b.text||"");}).join(" ").replace(/[\u200b-\u200f\u202a-\u202e\u2060\ufeff]/g,"").replace(/\s+/g," ").trim();var m=/(w\d{2}\.(?:0[1-9]|1[0-2])\s+(?:p[áa]gs?\.?\s*)?\d{1,2}\s*(?:§{1,2}|par[áa]grafos?\.?|par[áa]g?\.?)\s*\d{1,2}(?:\s*(?:[-–—]|a)\s*\d{1,2})?)\.?$/i.exec(tail);if(m)citation=m[1];}
+ return {bible:ref,article:article,source:source,citation:citation};}
 function validClip(c,max){if(!c||!Number.isFinite(c.start)||!Number.isFinite(c.end)||c.start<0||c.end<=c.start||c.end-c.start>(max||600)||typeof c.label!=="string")return false;try{var u=new URL(c.url);return u.protocol==="https:"&&!u.username&&!u.password&&!u.port&&(u.hostname==="jw-cdn.org"||/\.jw-cdn\.org$/.test(u.hostname))&&/\.mp3$/i.test(u.pathname);}catch(e){return false;}}
 async function load(kind,ref){var q=kind==="bible"?"book="+ref.book+"&chapter="+ref.chapter+"&first="+ref.first+"&last="+ref.last:"doc="+ref.doc;var r=await fetch("/api/study-audio?kind="+kind+"&"+q),d=await r.json();if(!r.ok||d.kind!==kind||!Array.isArray(d.clips)||!d.clips.length||d.clips.length>10||!d.clips.every(function(c){return validClip(c,kind==="meeting"?3600:600);})||kind==="meeting"&&(d.doc!==ref.doc||d.clips.length!==1||d.clips[0].id!==ref.doc||d.clips[0].start!==0))throw Error(d.error||"Áudio oficial indisponível.");if(kind==="meeting"){d.clips.timing=d.timing;d.clips[0].label="Gravação oficial de A Sentinela";}return d.clips;}
-async function loadDaily(plan,date){
+async function autoCommentary(plan,date,key){if(!plan.citation||!date||isNaN(date.getTime())||!key)throw Error("Referência do comentário ou biblioteca familiar não identificada.");
+ var day=[date.getFullYear(),date.getMonth()+1,date.getDate()].join("-"),r=await fetch("/api/daily-commentary?date="+day+"&citation="+encodeURIComponent(plan.citation),{method:"POST",headers:{Authorization:"Bearer "+key},cache:"no-store",credentials:"omit"}),d=await r.json();if(!r.ok||d.kind!=="daily-commentary"||d.date!==day||!Array.isArray(d.clips)||d.clips.length<1||d.clips.length>9||d.clips.length!==d.last-d.first+1||!d.clips.every(function(c,i){return validClip(c)&&(!i||c.start>=d.clips[i-1].end-.01);}))throw Error(d.error||"Comentário não confirmado.");return d.clips;}
+async function loadDaily(plan,date,key){
  if(!plan||!plan.bible)throw Error("Referência bíblica não identificada.");
  var bible=await load("bible",plan.bible),article=[],missing="";
  if(plan.article){try{article=await load("article",plan.article);}catch(e){missing="Gravação do comentário indisponível: "+(e.message||"falha de catálogo");} }
- else missing="Trecho da Sentinela ainda não sincronizado.";
+ else{try{article=await autoCommentary(plan,date,key);}catch(e){missing="Comentário indisponível: "+(e.message||"referência não confirmada");}}
  var intro=[],bridge=[];
  try{var r=await fetch("/audio/study-voice.json?v=1",{cache:"no-cache"});if(!r.ok)throw Error("Banco de voz indisponível");var bank=await r.json();if(bank.version!==1||bank.url!=="/audio/study-voice.mp3"||!bank.cues)throw Error("Banco inválido");var ref=plan.bible,keys=[];
  if(date instanceof Date&&!isNaN(date.getTime()))keys.push("weekday-"+date.getDay(),date.getDate()===1?"first-day":"number-"+date.getDate(),"of","month-"+(date.getMonth()+1));

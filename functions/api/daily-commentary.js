@@ -1,0 +1,34 @@
+// Private, single-day metadata resolver. No publication text or audio is returned.
+// Enable only with applicable permission for automated access to the official source.
+const WOL="https://wol.jw.org",MAX=1500000;
+function attr(s,k){const m=new RegExp("(?:^|\\s)"+k+"\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)')","i").exec(s);return m?(m[1]??m[2]):"";}
+function plain(s){return s.replace(/<[^>]*>/g," ").replace(/&(?:nbsp|#160|#x[aA]0);/gi," ").replace(/&(?:sect|#167|#x[aA]7);/gi,"§").replace(/&(?:ndash|#8211|#x2013);/gi,"–").replace(/&(?:mdash|#8212|#x2014);/gi,"—").replace(/[\u200b-\u200f\u202a-\u202e\u2060\ufeff]/g,"").replace(/\s+/g," ").trim();}
+function citation(s){const m=/^w(\d{2})\.(0[1-9]|1[0-2])\s+(?:p[áa]gs?\.?\s*)?(\d{1,2})\s*(?:§{1,2}|par[áa]grafos?\.?|par[áa]g?\.?)\s*(\d{1,2})(?:\s*(?:[-–—]|a)\s*(\d{1,2}))?\.?$/i.exec(s.trim());if(!m)return null;const a=+m[4],b=+(m[5]||m[4]);return +m[3]>0&&+m[3]<=64&&a>0&&b>=a&&b<=60&&b-a<=8?[m[1],m[2],+m[3],a,b].join(":"):null;}
+function findLink(html,key){const found=new Set();for(const m of html.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a\s*>/gi)){if(citation(plain(m[2]))!==key)continue;const href=attr(m[1],"href");if(/^\/pt\/wol\/(?:pc\/r5\/lp-t\/\d{7,10}\/\d{1,3}\/\d{1,3}|d\/r5\/lp-t\/\d{7,9})(?:#[a-zA-Z0-9=_-]+)?$/.test(href))found.add(href.split("#")[0]);}return found.size===1?[...found][0]:null;}
+function paragraphIds(html,first,last){const map=new Map(),seen=new Set();for(const m of html.matchAll(/<p\b([^>]*)>([\s\S]*?)<\/p\s*>/gi)){const id=Number(attr(m[1],"data-pid"));if(!id||!Number.isInteger(id))continue;let num=Number(attr(m[1],"data-pnum"));for(const tag of m[2].matchAll(/<(?:span|sup)\b([^>]*)>/gi)){if(!/\bparNum\b/.test(attr(tag[1],"class")))continue;const n=Number(attr(tag[1],"data-pnum"));if(n){if(num&&num!==n)return null;num=n;}else{const rest=m[2].slice(tag.index+tag[0].length),v=/^\s*(\d{1,2})\s*</.exec(rest);if(v)num=+v[1];}}
+ if(!Number.isInteger(num)||num<1||num>60)continue;if(map.has(num)||seen.has(id))return null;map.set(num,id);seen.add(id);}
+ const ids=[];for(let n=first;n<=last;n++){const id=map.get(n);if(!id)return null;ids.push(id);}return ids;}
+function sec(s){if(typeof s!=="string"||!/^\d{2,}:[0-5]\d:[0-5]\d(?:\.\d{1,3})?$/.test(s))return null;const a=s.split(":").map(Number);return a[0]*3600+a[1]*60+a[2];}
+function clipsFor(t,doc,ids,first){const u=new URL(t.file?.url),total=Number(t.duration),rows=t.markers?.markers;if(u.protocol!=="https:"||u.port||u.username||u.password||!(u.hostname==="jw-cdn.org"||u.hostname.endsWith(".jw-cdn.org"))||!/\.mp3$/i.test(u.pathname)||Number(t.docid)!==doc||Number(t.markers?.documentId)!==doc||!Array.isArray(rows)||rows.length>500||!Number.isFinite(total)||total<=0||total>3600)return null;
+ let prev=-1;const out=[];for(let i=0;i<ids.length;i++){const found=rows.filter(x=>x.mepsParagraphId===ids[i]);if(found.length!==1)return null;const start=sec(found[0].startTime),len=sec(found[0].duration);if(start===null||len===null||len<=0||start<prev-.01||start+len>total+.1||len>600)return null;prev=start+len;out.push({url:u.href,start,end:Number(prev.toFixed(3)),id:ids[i],label:"Parágrafo "+(first+i)});}return out;}
+async function bounded(r){if(!r.ok||!r.body||Number(r.headers.get("Content-Length"))>MAX){if(r.body)await r.body.cancel();throw Error("Fonte indisponível.");}const rd=r.body.getReader(),decoder=new TextDecoder(),parts=[];let n=0;try{while(true){const {done,value}=await rd.read();if(done)break;n+=value.byteLength;if(n>MAX)throw Error("Resposta acima do limite.");parts.push(decoder.decode(value,{stream:true}));}parts.push(decoder.decode());return parts.join("");}catch(e){await rd.cancel();throw e;}}
+export async function onRequestPost({request,env}){
+ const reply=(d,status=200)=>Response.json(d,{status,headers:{"Cache-Control":"private, no-store","Content-Type":"application/json; charset=utf-8","X-Content-Type-Options":"nosniff","Vary":"Authorization"}});
+ if(env.STUDY_CLOUD_AUTHORIZED!=="true")return reply({error:"Consulta privada não habilitada."},503);
+ const origin=request.headers.get("Origin");if(origin&&origin!==new URL(request.url).origin)return reply({error:"Origem inválida."},403);
+ const token=/^Bearer ([0-9a-f]{48})$/.exec(request.headers.get("Authorization")||"");if(!token||!env.REMOTE_DB)return reply({error:"Conecte a biblioteca familiar."},401);
+ try{const hash=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(token[1]))),b=>b.toString(16).padStart(2,"0")).join("");if(!await env.REMOTE_DB.prepare("SELECT 1 AS ok FROM family_profiles WHERE key_hash=?").bind(hash).first())return reply({error:"Biblioteca não encontrada."},403);}catch{return reply({error:"Autenticação indisponível."},503);}
+ const q=new URL(request.url).searchParams,key=citation(q.get("citation")||""),d=new Date(Date.now()-3*3600000),date=[d.getUTCFullYear(),d.getUTCMonth()+1,d.getUTCDate()].join("-");
+ if(!key||q.get("date")!==date)return reply({error:"Referência ou data não identificada; consulta limitada a hoje."},400);
+ const [, , ,a,b]=key.split(":").map(Number),ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),18000);let stage="daily";
+ const opts={redirect:"manual",signal:ctrl.signal};
+ try{const daily=await bounded(await fetch(WOL+"/pt/wol/h/r5/lp-t/"+date.replace(/-/g,"/"),opts)),link=findLink(daily,key);if(!link)return reply({error:"Link do artigo não identificado com segurança.",stage},422);
+ stage="article-link";let r=await fetch(WOL+link,opts),path=link;if(r.status>=300&&r.status<400){const dest=new URL(r.headers.get("Location"),WOL);if(r.body)await r.body.cancel();if(dest.origin!==WOL||!/^\/pt\/wol\/d\/r5\/lp-t\/\d{7,9}$/.test(dest.pathname))return reply({error:"Destino oficial não reconhecido.",stage},422);path=dest.pathname;r=await fetch(WOL+path,opts);}
+ const match=/^\/pt\/wol\/d\/r5\/lp-t\/(\d{7,9})$/.exec(path);if(!match){if(r.body)await r.body.cancel();return reply({error:"Identificador do artigo não confirmado.",stage},422);}
+ const doc=Number(match[1]);stage="paragraphs";const ids=paragraphIds(await bounded(r),a,b);if(!ids)return reply({error:"Identificadores dos parágrafos não confirmados.",stage,doc},422);
+ stage="catalog";const json=JSON.parse(await bounded(await fetch("https://b.jw-cdn.org/apis/pub-media/GETPUBMEDIALINKS?alllangs=0&fileformat=MP3&langwritten=T&output=json&docid="+doc+"&txtCMSLang=T",opts))),rows=json.files?.T?.MP3;
+ const tracks=Array.isArray(rows)?rows.filter(t=>Number(t.docid)===doc):[];if(tracks.length!==1)return reply({error:"Gravação não identificada.",stage,doc},422);
+ stage="markers";const clips=clipsFor(tracks[0],doc,ids,a);if(!clips)return reply({error:"Marcadores incompatíveis.",stage,doc},422);
+ return reply({kind:"daily-commentary",date,doc,first:a,last:b,clips});
+ }catch{return reply({error:"Não foi possível consultar a fonte oficial.",stage},502);}finally{clearTimeout(timer);}
+}
