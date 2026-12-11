@@ -48,6 +48,12 @@ function parseRtf(buffer,name,year,month){
  if(dated){var prefix=("0"+month).slice(-2)+"-";sections.forEach(function(s){if(s.date&&s.date.indexOf(prefix)!==0)s.date="";});}
  return {id:dated?"daily-rtf-"+year+"-"+month:"rtf-"+Date.now()+"-"+Math.random().toString(36).slice(2,10),title:label,year:year,month:month,name:String(name||"").slice(0,150),sections:sections,position:0,scroll:0,saved:Date.now()};
 }
+function parseMeetingRtf(buffer,name,title){
+ var m=/^(w|mwb)_T_(20\d{4})_(\d{2})\.rtf$/i.exec(String(name||""));if(!m)throw Error("Nome do arquivo RTF não reconhecido.");
+ var rows=rtfRows(buffer);if(rows.length<2)throw Error("RTF sem conteúdo suficiente.");
+ var label=String(title||name).slice(0,250);
+ return {id:"meeting-rtf-"+String(name).toLowerCase(),title:label,year:0,meetingImport:true,name:String(name),sections:[{title:label,date:"",blocks:rows}],position:0,scroll:0,saved:Date.now()};
+}
 function officialRtfUrl(u){try{var p=new URL(u);return p.protocol==="https:"&&!p.username&&!p.password&&!p.port&&(p.hostname==="jw-cdn.org"||/\.jw-cdn\.org$/.test(p.hostname))&&/\.rtf$/i.test(p.pathname)?p.href:"";}catch(e){return "";}}
 async function publicationLink(year,month){
  var r;try{r=await fetch("/api/study-publication?year="+encodeURIComponent(year)+"&month="+encodeURIComponent(month),{credentials:"omit",cache:"no-store"});}catch(e){throw Error("Falha de conexão com o catálogo do aplicativo.");}
@@ -71,5 +77,5 @@ async function cloudToday(d,key){
  var part=data.sections[0];if(!part||part.date!==k||typeof part.title!=="string"||!Array.isArray(part.blocks)||part.blocks.length<2||part.blocks.length>100||part.blocks.some(function(b){return !b||["p","h"].indexOf(b.kind)<0||typeof b.text!=="string";})||part.blocks.reduce(function(n,b){return n+b.text.length;},0)>20000)throw Error("Seção não identificada com segurança.");
  return {id:"cloud-daily-"+y+"-"+m+"-"+day,title:"Texto diário · leitura online",year:y,month:m,sections:[part],position:0,scroll:0,privateReading:true};
 }
-root.FamilyEpub={cloudToday:cloudToday,parse:parse,parseMeeting:function(buffer,name){return parse(buffer,name,0,true);},parseRtf:parseRtf,rtfRows:rtfRows,inspect:inspect,dateHeading:dateHeading,todayIndex:todayIndex,list:list,save:save,remove:remove,buffer:buffer,download:download,publicationLink:publicationLink,maxBytes:MAX};
+root.FamilyEpub={cloudToday:cloudToday,parse:parse,parseMeeting:function(buffer,name){return parse(buffer,name,0,true);},parseRtf:parseRtf,parseMeetingRtf:parseMeetingRtf,rtfRows:rtfRows,inspect:inspect,dateHeading:dateHeading,todayIndex:todayIndex,list:list,save:save,remove:remove,buffer:buffer,download:download,publicationLink:publicationLink,maxBytes:MAX};
 })(window);

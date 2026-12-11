@@ -430,3 +430,8 @@ Endpoint GET /api/meeting-catalog restrito às edições mapeadas. Retorna apena
 
 
 Diagnóstico meeting-catalog revisão 2: lista metadados de RTF por faixa/documento, mesmo quando o nome não coincide com o arquivo de edição integral. HEAD de até três candidatos para verificar CORS e disponibilidade. Não baixa corpo de publicações, não altera leitor nem presume que RTF exista para cada artigo. Validação sintática e de URLs simulada.
+
+
+## v2.3.3 — RTF individual por reunião
+
+Usa metadados do catálogo oficial com faixa e data; prioriza RTF individual, com correspondência dos nomes verificados nas semanas 49–53/2026 (exceto Sentinela 49, faixa ainda não confirmada). Corrige mojibake para comparação; valida extensão, host, edição e data. Parser RTF local mantém o artigo completo. Importação do arquivo exato da reunião abre o leitor automaticamente. O catálogo é consultado via Cloudflare, sem servir o corpo dos RTFs. CORS ausente no HEAD fornecido pelo usuário; download direto pode falhar, então disponibiliza link do arquivo individual. Não promete leitura online integral sem permissão de redistribuição. Testes simulados; parser real e implantação ainda requerem validação.
