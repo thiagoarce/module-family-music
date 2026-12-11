@@ -450,3 +450,8 @@ Classificação conservadora de perguntas numeradas e parágrafos correspondente
 ## v2.3.6 — Gravação oficial de A Sentinela
 
 Áudio integral do artigo selecionado (docid confirmado), consulta de metadados e reprodução direta da URL oficial, sem relay ou armazenamento de MP3. Reutiliza fluxo de preparação/gesto de reprodução para iOS; controles de pausa, retomada, posição e ±15 s. Leitura diária mantém clips existentes. GET /api/study-audio?kind=meeting&doc=2026601 inclui timing (IDs e intervalos oficiais) para diagnóstico; ainda não presume a associação entre IDs e números de parágrafos. Modo de trecho é desativado ao iniciar a faixa integral. Testes simulados; catálogo real, duração, reprodução e associação dos marcadores precisam de validação.
+
+
+## v2.3.7 — Sincronização experimental da reunião
+
+Artigo 2026601: mapa candidato dos 19 parágrafos e 16 perguntas inferido da ordem da matéria oficial e dos 52 intervalos recebidos do catálogo. Validação estrita de ID, sequência, duração e número de marcadores. Navegação e destaque do texto somente quando a estrutura local coincide com o intervalo numerado. Controle opcional de pausa no final do grupo, com retomada manual, e seleção de pergunta durante a reprodução. Não extrapola IDs para outros artigos; áudio integral permanece disponível sem mapa. Primeira pergunta sem número no corpo reconhecida apenas para esse documento; aceita referências entre parênteses após interrogação. Mapeamento deve ser confirmado por escuta no aparelho; descrição de imagens não é automaticamente associada ao corpo do parágrafo. Testes de sintaxe, DOM, mapa e rejeição de catálogo divergente.
