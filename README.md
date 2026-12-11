@@ -397,3 +397,8 @@ Reconhecimento de referências com caracteres invisíveis e citações iniciais 
 ## v2.0.9 — Anúncio híbrido do texto diário
 
 Ao preparar o áudio bíblico, o leitor oferece Ouvir com anúncio (data da seção e referência por voz local em português, seguida do intervalo oficial do versículo) e Só versículo (sem TTS). O anúncio não lê o versículo nem o comentário e só ocorre uma vez por sequência. Sem voz compatível, segue diretamente à gravação oficial. Cancelamento ao fechar, trocar mídia ou ocultar a página; proteção de callbacks antigos e timeout. Se o navegador bloquear a reprodução automática após o TTS, oferece Reproduzir áudio sem repetir o anúncio. Nenhuma alteração ao mapeamento de A Sentinela ou ao servidor. Testes simulados; validar a transição real no iPhone e na TV.
+
+
+## v2.1.0 — Mural de imagens no leitor
+
+Texto prioritário e mural lateral na TV, fotos levemente inclinadas, galeria horizontal compacta no celular e visualização ampliada com setas/Voltar. Links selecionados manualmente nas páginas oficiais dos artigos 2025241 e 2025291, carregados diretamente da fonte somente quando o usuário escolhe Ver fotos. Sem scraper, proxy ou armazenamento de imagens. Ilustrações de outros parágrafos são rotuladas como tais; não há mapeamento automático para outras datas. Usar apenas quando permitido pelos termos/autorização aplicáveis; não se presume licença de redistribuição. Alguns links são miniaturas, e a disponibilidade/resolução real deve ser verificada. Sem mudanças no servidor, D1 ou áudio. Testes sintáticos e de mapeamento; validar em TV e iPhone.
