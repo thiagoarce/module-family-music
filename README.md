@@ -545,3 +545,8 @@ A leitura semanal destaca o versículo conforme os marcadores oficiais de áudio
 ## v2.3.25 — Pesquisa por versículo na leitura semanal
 
 Selecionar o número do versículo abre painel de pesquisa, pausa a gravação e mantém página e posição. Referências cruzadas, Guia de Pesquisa e Índice são metadados consultados na Bíblia oficial, por referência única, com autorização e autenticação existentes. Sem conteúdo gerado, sem cache persistente. Listas paginadas e links oficiais; referências cruzadas ainda são apresentadas como lista textual, publicações abrem na fonte oficial, não no leitor. A estrutura real de HTML não foi inspecionada diretamente; validação com exemplos sintéticos e fallback à fonte. Nenhuma alteração no texto diário ou Sentinela.
+
+
+## v2.3.26 — Estudo bíblico de congregação (experimental)
+
+Na área Estudo bíblico de congregação, abre a publicação indicada pelo link da apostila da semana atual, por consulta privada com autorização existente. Divide a leitura em blocos e as etapas pelas divisões oficiais do capítulo; imagens associadas pela posição no conteúdo e referências oficiais, sem guardar textos ou copiar mídia. Áudio integral do capítulo se o catálogo confirmar docid; não há sincronização por parágrafo nesta versão. Fontes vinculadas abrem no site oficial. Ao sair do capítulo, retorna à apostila. Estrutura HTML e disponibilidade real de áudio precisam de teste na TV; se não reconhecidas, apresenta erro em vez de inventar conteúdo. Testes de sintaxe, DOM e fixtures.
