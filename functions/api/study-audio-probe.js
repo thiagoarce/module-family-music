@@ -30,7 +30,7 @@ async function inspect(query,mode,control=false){
  }catch(e){result.error=safeError(e);return result;}
 }
 export async function onRequestGet({request}){
- const params=new URL(request.url).searchParams,compact=params.get("compact")==="1",dec11=params.get("case")==="dec11";
+ const params=new URL(request.url).searchParams,compact=params.get("compact")==="1",dec11=params.get("case")==="dec11";if(params.get("case")==="dec12"){const x=await fetch(BASE+requestQuery("MP3","json","docid=2024360"),{redirect:"manual"});if(!x.ok)return Response.json({status:x.status,doc:2024360});const d=await x.json(),tracks=(d?.files?.T?.MP3||[]).filter(t=>Number(t.docid)===2024360);return Response.json({doc:2024360,tracks:tracks.map(t=>({duration:t.duration,timing:intervals(t,false)}))},{headers:{"Cache-Control":"no-store"}});}
  const tests=dec11?[["article-dec11","MP3","json","docid=2025291"],["bible-dec11","MP3","json","pub=nwt&booknum=23"]]:compact?[["article-json","MP3","json","docid=2025241"],["bible-nwt-json","MP3","json","pub=nwt&booknum=40"]]:[
  ["rtf-control",formats,"html","pub=es26",true],
  ["issue-html","MP3","html","pub=w&issue=202501"],
