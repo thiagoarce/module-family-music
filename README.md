@@ -555,3 +555,8 @@ Na área Estudo bíblico de congregação, abre a publicação indicada pelo lin
 ## v2.3.27 — Correção do texto bíblico
 
 Corrige seleção de versículos no HTML WOL: IDs de spans `v{livro}-{capítulo}-{versículo}-{instância}`, múltiplos fragmentos em ordem e correspondência exata; aceita também o formato anterior quando identificado sem ambiguidade. Consulta a edição de estudo e, se necessário, a edição padrão. Rejeita faltas/duplicidades e mostra diagnóstico por edição sem expor chave ou conteúdo adicional. Retry de texto não interrompe áudio; capítulos e janela de referência usam o mesmo endpoint. Mantém autorização existente, sem cache persistente. Testes de seletor e extração simulada, não teste HTTP real autenticado.
+
+
+## v2.3.28 — Diagnóstico de fontes bíblicas
+
+O HTTP 403 da WOL foi confirmado na TV. Não tenta contornar a restrição nem introduz importação manual. Botão no erro consulta os formatos oficiais RTF/TXT/EPUB de nwt/nwtsty e conta campos, hiperlinks e outros elementos estruturais no RTF já autorizado da semana de 7–13/12. Retorna apenas metadados, com autenticação da biblioteca; nenhum texto de publicação é retornado. Diagnóstico ainda precisa ser executado em produção.
