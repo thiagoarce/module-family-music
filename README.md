@@ -550,3 +550,8 @@ Selecionar o número do versículo abre painel de pesquisa, pausa a gravação e
 ## v2.3.26 — Estudo bíblico de congregação (experimental)
 
 Na área Estudo bíblico de congregação, abre a publicação indicada pelo link da apostila da semana atual, por consulta privada com autorização existente. Divide a leitura em blocos e as etapas pelas divisões oficiais do capítulo; imagens associadas pela posição no conteúdo e referências oficiais, sem guardar textos ou copiar mídia. Áudio integral do capítulo se o catálogo confirmar docid; não há sincronização por parágrafo nesta versão. Fontes vinculadas abrem no site oficial. Ao sair do capítulo, retorna à apostila. Estrutura HTML e disponibilidade real de áudio precisam de teste na TV; se não reconhecidas, apresenta erro em vez de inventar conteúdo. Testes de sintaxe, DOM e fixtures.
+
+
+## v2.3.27 — Correção do texto bíblico
+
+Corrige seleção de versículos no HTML WOL: IDs de spans `v{livro}-{capítulo}-{versículo}-{instância}`, múltiplos fragmentos em ordem e correspondência exata; aceita também o formato anterior quando identificado sem ambiguidade. Consulta a edição de estudo e, se necessário, a edição padrão. Rejeita faltas/duplicidades e mostra diagnóstico por edição sem expor chave ou conteúdo adicional. Retry de texto não interrompe áudio; capítulos e janela de referência usam o mesmo endpoint. Mantém autorização existente, sem cache persistente. Testes de seletor e extração simulada, não teste HTTP real autenticado.
