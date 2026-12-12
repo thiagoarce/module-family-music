@@ -1,3 +1,4 @@
+import {readTranslationNotes} from "./bible-reading.js";
 // Single verse, private metadata only. Requires permission for automated access.
 const WOL="https://wol.jw.org",MAX=1500000;
 function attr(s,k){const m=new RegExp("(?:^|\\s)"+k+"\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)')","i").exec(s);return m?(m[1]??m[2]):"";}
@@ -18,6 +19,15 @@ export async function onRequestPost({request,env}){
  const token=/^Bearer ([0-9a-f]{48})$/.exec(request.headers.get("Authorization")||"");if(!token||!env.REMOTE_DB)return reply({error:"Conecte a biblioteca familiar."},401);
  try{const hash=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(token[1]))),b=>b.toString(16).padStart(2,"0")).join("");if(!await env.REMOTE_DB.prepare("SELECT 1 AS ok FROM family_profiles WHERE key_hash=?").bind(hash).first())return reply({error:"Biblioteca não encontrada."},403);}catch{return reply({error:"Autenticação indisponível."},503);}
  const q=new URL(request.url).searchParams,[book,chapter,verse]=["book","chapter","verse"].map(k=>Number(q.get(k)));if(![book,chapter,verse].every(Number.isInteger)||book<1||book>66||chapter<1||chapter>150||verse<1||verse>176)return reply({error:"Referência inválida."},400);
- const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),12000);
- try{const url=WOL+"/pt/wol/b/r5/lp-t/nwt/"+book+"/"+chapter,html=await bounded(await fetch(url,{redirect:"manual",signal:ctrl.signal})),data=extract(html,chapter,verse);if(!data)return reply({error:"Pesquisa deste versículo não identificada com segurança."},422);return reply({book,chapter,verse,...data});}catch{return reply({error:"Fonte oficial indisponível."},502);}finally{clearTimeout(timer);}
+ const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),25000);
+ try{
+ const [noteResult,wolResult]=await Promise.allSettled([
+ readTranslationNotes(book,chapter,verse,ctrl.signal),
+ (async()=>{const url=WOL+"/pt/wol/b/r5/lp-t/nwt/"+book+"/"+chapter,html=await bounded(await fetch(url,{redirect:"manual",signal:ctrl.signal})),data=extract(html,chapter,verse);if(!data||!data.confirmed)throw Error("Pesquisa não confirmada");return data;})()
+ ]);
+ const notesAvailable=noteResult.status==="fulfilled",researchAvailable=wolResult.status==="fulfilled";
+ if(!notesAvailable&&!researchAvailable)return reply({error:"Fontes indisponíveis ou notas sem alinhamento seguro.",notesAvailable,researchAvailable},502);
+ const data=researchAvailable?wolResult.value:{cross:[],guide:[],index:[],confirmed:false};
+ return reply({book,chapter,verse,...data,notes:notesAvailable?noteResult.value:[],notesAvailable,researchAvailable});
+ }finally{clearTimeout(timer);}
 }
