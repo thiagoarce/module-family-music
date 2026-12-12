@@ -560,3 +560,8 @@ Corrige seleção de versículos no HTML WOL: IDs de spans `v{livro}-{capítulo}
 ## v2.3.28 — Diagnóstico de fontes bíblicas
 
 O HTTP 403 da WOL foi confirmado na TV. Não tenta contornar a restrição nem introduz importação manual. Botão no erro consulta os formatos oficiais RTF/TXT/EPUB de nwt/nwtsty e conta campos, hiperlinks e outros elementos estruturais no RTF já autorizado da semana de 7–13/12. Retorna apenas metadados, com autenticação da biblioteca; nenhum texto de publicação é retornado. Diagnóstico ainda precisa ser executado em produção.
+
+
+## v2.3.29 — Links oficiais no RTF da reunião
+
+Preserva metadados de hiperlinks HTTPS da fonte jw.org, associando o resultado de cada campo à linha do RTF quando a associação for inequívoca. O texto da publicação não muda; referências bíblicas reconhecidas continuam abrindo o leitor interno, outros links reconhecidos abrem a fonte oficial. O diagnóstico v5 informa quantos links foram preservados, sem retornar o texto. Não altera o fluxo bíblico por RTF já implementado nem introduz importação manual. Testes sintéticos; correspondência com os 17 campos do arquivo real e leitura de Ezequiel pendentes de confirmação no aparelho.

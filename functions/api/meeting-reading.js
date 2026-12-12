@@ -12,7 +12,7 @@ const MAX=2*1024*1024;
 function weekAt(now){const d=new Date(now-3*3600000),thu=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate()+3-((d.getUTCDay()+6)%7))),y=thu.getUTCFullYear(),w=Math.ceil(((thu-Date.UTC(y,0,1))/86400000+1)/7);return y+"-W"+String(w).padStart(2,"0");}
 function reply(data,status=200){return Response.json(data,{status,headers:{"Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff","Referrer-Policy":"no-referrer","Vary":"Authorization"}});}
 async function readBytes(r){if(!r.ok||!r.body||Number(r.headers.get("Content-Length"))>MAX){if(r.body)await r.body.cancel();throw Error("Resposta da fonte inválida.");}const reader=r.body.getReader(),parts=[];let n=0;try{while(true){const {done,value}=await reader.read();if(done)break;n+=value.byteLength;if(n>MAX)throw Error("RTF acima do limite.");parts.push(value);}}catch(e){await reader.cancel();throw e;}const bytes=new Uint8Array(n);let off=0;for(const p of parts){bytes.set(p,off);off+=p.byteLength;}return bytes.buffer;}
-function buildSection(buffer,title){const rows=rtfRows(buffer);if(rows.length<3||rows.length>800||rows.reduce((n,b)=>n+b.text.length,0)>120000)throw Error("Estrutura da reunião fora dos limites.");return {title,date:"",blocks:rows};}
+function buildSection(buffer,title){const rows=rtfRows(buffer,true);if(rows.length<3||rows.length>800||rows.reduce((n,b)=>n+b.text.length,0)>120000)throw Error("Estrutura da reunião fora dos limites.");return {title,date:"",blocks:rows};}
 export async function onRequestPost({request,env}){
  // Existing operator authorization flag is necessary, not proof of publisher permission.
  // Enable only where the operator has permission for private cloud reading of these publications.
