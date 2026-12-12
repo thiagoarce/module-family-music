@@ -16,6 +16,28 @@ async function readRtfChapter(book,chapter,first,last,signal){const get=(url)=>f
  const [rtf,mp3]=await Promise.all([catalog("RTF"),catalog("MP3")]);const url=selectRtf(rtf?.files?.T?.RTF,book),layout=audioLayout(mp3?.files?.T?.MP3,book,chapter);if(!url)throw Error("RTF_NOT_MAPPED");if(!layout||last>layout.count)throw Error("AUDIO_LAYOUT");
  const bytes=await readBounded(await get(url),2097152),rows=rtfRows(bytes.buffer),body=chapterRows(rows,chapter,layout.chapters);if(!body)throw Error("CHAPTER_BOUNDARY");const verses=splitChapter(body,layout.count);if(!verses)throw Error("VERSE_BOUNDARY");return verses.slice(first-1,last);}
 
+function selectNotesRtf(rows,book){const prefix="nwt_"+String(book).padStart(2,"0")+"_";const matches=(Array.isArray(rows)?rows:[]).filter(t=>{const u=t.file?.url;return Number(t.booknum)===book&&typeof u==="string"&&/^https:\/\/(?:[a-z0-9-]+\.)*jw-cdn\.org\/[a-z0-9/_-]+\/nwt_\d{2}_[a-z0-9]+_s-ftn_T\.rtf$/i.test(u)&&u.split("/").pop().startsWith(prefix)&&Number(t.filesize)>0&&Number(t.filesize)<=2097152;});return matches.length===1?matches[0].file.url:null;}
+function noteMap(verses,plainRows,extendedRows){
+ const clean=s=>s.replace(/[\u200b-\u200f\u202a-\u202e\u2060\ufeff]/g,"").replace(/\s+/g,"");
+ const plain=plainRows.map(r=>r.text).join("\n"),extended=extendedRows.map(r=>r.text).join("\n");if(plainRows.length!==extendedRows.length||plain.length>150000||extended.length>180000||/[\[\]]/.test(plain))return null;
+ const base=clean(plain),notes=[],parts=[];let pos=0,depth=0,start=0,offset=0;
+ for(let i=0;i<extended.length;i++){const c=extended[i];if(c==="["){if(depth===0){start=i+1;offset=pos;}depth++;if(depth>8)return null;continue;}if(c==="]"){if(depth===0)return null;depth--;if(depth===0){const t=extended.slice(start,i).replace(/\s+/g," ").trim();if(!t||t.length>1500||notes.length>=500)return null;notes.push({offset,text:t});}continue;}if(depth===0){const t=clean(c);parts.push(t);pos+=t.length;}}
+ if(depth||parts.join("")!==base)return null;
+ let cursor=0;const boundaries=verses.map(v=>{const start=cursor;cursor+=String(v.number).length+clean(v.text).length;return {start,end:cursor,number:v.number};});
+ if(verses.map(v=>String(v.number)+clean(v.text)).join("")!==base)return null;
+ const map={};for(const n of notes){const v=boundaries.find(b=>n.offset>b.start+String(b.number).length&&n.offset<=b.end);if(!v)return null;(map[v.number]??=[]).push(n.text);}return map;
+}
+export async function readTranslationNotes(book,chapter,verse,signal){
+ const get=url=>fetch(url,{signal,redirect:"manual"}),catalog=async format=>JSON.parse(new TextDecoder().decode(await readBounded(await get(RTF_BASE+book+"&fileformat="+format),4000000)));
+ const [rtf,mp3]=await Promise.all([catalog("RTF"),catalog("MP3")]),rows=rtf?.files?.T?.RTF,normal=selectRtf(rows,book),extended=selectNotesRtf(rows,book),layout=audioLayout(mp3?.files?.T?.MP3,book,chapter);
+ if(!normal||!extended||!layout||verse>layout.count)throw Error("NOTES_SOURCE");
+ const [a,b]=await Promise.all([normal,extended].map(async url=>rtfRows((await readBounded(await get(url),2097152)).buffer)));
+ const plain=chapterRows(a,chapter,layout.chapters),extra=chapterRows(b,chapter,layout.chapters);if(!plain||!extra)throw Error("NOTES_CHAPTER");
+ const verses=splitChapter(plain,layout.count);if(!verses)throw Error("NOTES_VERSES");
+ const map=noteMap(verses,plain,extra);if(!map)throw Error("NOTES_ALIGNMENT");
+ return (map[verse]||[]).slice(0,20);
+}
+
 // WOL uses verse spans with IDs v{book}-{chapter}-{verse}-{instance}.
 // Match the exact reference, not merely a numeric prefix.
 function verseId(id,book,chapter,verse){const m=/^v(\d+)-(\d+)-(\d+)(?:-(\d+))?$/.exec(id||"");return !!m&&+m[1]===book&&+m[2]===chapter&&+m[3]===verse;}
