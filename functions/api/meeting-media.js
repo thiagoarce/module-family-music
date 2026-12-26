@@ -1,4 +1,5 @@
 // Only public meeting references. No reader credentials, article bodies or media proxy.
+import weeks from "../../meeting-weeks.js";
 import {get, attr, plain, images, safe} from "../_shared/meeting-sync.js";
 const base="https://wol.jw.org/pt/wol/";
 export function weekPath(key,now=new Date()){
@@ -48,7 +49,7 @@ export function article(kind,doc,html){
    if(!key||p.videos.some(v=>v.key===key))continue;
    const tail=content.slice(link.index+link[0].length).split("</p>")[0];
    const label=title(/<em\b[^>]*>([\s\S]*?)<\/em>/i.exec(tail)?.[1]||link[2]).replace(/\.$/,"");
-   p.videos.push({key,title:label||p.title});
+   p.videos.push({key,title:!label||/^mostre o vídeo$/i.test(label)?p.title:label});
   }
   if(/joias espirituais|leitura da bíblia/i.test(p.title)){
    const ref=Array.from(content.split("</p>").find(p=>p.includes("data-bid="))?.matchAll(/<a\b[^>]*data-bid=[^>]*>([\s\S]*?)<\/a>/gi)||[],a=>title(a[1])).join(" ");
@@ -77,7 +78,7 @@ export async function onRequestGet({request}){
   // Resolve only spoken Bible introductions and teaching videos on demand.
   const key=q.get("video");
   if(key){
-   if(!/^pub-(?:jwb(?:-\d{1,4})?|nwtsv)_(?:\d{6}_)?\d{1,4}_VIDEO$/.test(key))return Response.json({error:"Use o link oficial"},{status:400});
+   if(!/^pub-(?:jwb(?:-\d{1,4})?|nwtsv|mwbv|jwbai|jwbcov\d{2})_(?:\d{6}_)?\d{1,4}_VIDEO$/.test(key))return Response.json({error:"Use o link oficial"},{status:400});
    const {media}=JSON.parse(await get("https://b.jw-cdn.org/apis/mediator/v1/media-items/T/"+key,ctrl.signal));
    const item=media?.find(v=>v.languageAgnosticNaturalKey===key&&v.type==="video"&&!/music/i.test(v.primaryCategory));
    const files=(item?.files||[]).filter(f=>f.mimetype==="video/mp4"&&safe(f.progressiveDownloadURL,".mp4"));
@@ -85,6 +86,7 @@ export async function onRequestGet({request}){
    if(!file)throw Error();
    return Response.json({url:file.progressiveDownloadURL},{headers:{"Cache-Control":"public, max-age=900"}});
   }
+  if(weeks[week])return Response.json(weeks[week],{headers:{"Cache-Control":"public, max-age=3600"}});
   const ids=documents(await get(base+"meetings/r5/lp-t/"+path,ctrl.signal));
   const result={week};
   await Promise.all(Object.entries(ids).map(async ([kind,id])=>{

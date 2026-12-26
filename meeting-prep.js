@@ -153,7 +153,7 @@ function create(actions){
    button(buttons,"▶︎  Capítulo "+n,function(){actions.chapter(week,r.range,n,this);},"prep-cta");
   })(c);
   if(r.video){
-   var local=/^pub-(?:jwb(?:-\d{1,4})?|nwtsv)_(?:\d{6}_)?\d{1,4}_VIDEO$/.test(r.video.key);
+   var local=/^pub-(?:jwb(?:-\d{1,4})?|nwtsv|mwbv|jwbai|jwbcov\d{2})_(?:\d{6}_)?\d{1,4}_VIDEO$/.test(r.video.key);
    button(buttons,local?"▶︎  Assistir":"▶︎  Ver no JW.org ↗︎",function(){if(local)play(this,r.video);else external(videoLink(r.video));},"prep-cta");
   }
   if(r.pictures.length)button(buttons,r.pictures.length>1?"Ver imagens":"Ampliar",function(){zoom(this,0);},r.video?"":"prep-cta");

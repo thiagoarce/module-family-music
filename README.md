@@ -622,3 +622,11 @@ Para citações sem associação prévia, se a edição não estiver disponível
 ## v2.6.2 — Leitura direta do texto diário
 
 **Ouvir texto e comentário** começa na gravação bíblica e passa direto aos parágrafos de A Sentinela. A data e a referência continuam na tela. A leitura dispensa o banco de voz e a frase de ligação. **Tentar só o comentário** começa no primeiro trecho da revista.
+
+## 2.7.1 — Preparar a reunião na TV
+
+A tela inicial da preparação mostra os recursos para usar com a Bíblia, a apostila ou o JW Library em mãos. As setas escolhem a atividade. OK leva às ações da atividade. Na imagem ampliada, esquerda e direita percorrem a galeria. Voltar fecha a imagem, o capítulo ou o vídeo. As perguntas de conversa são sugestões do app. O leitor completo continua disponível com as mesmas permissões.
+
+O calendário em `meeting-weeks.js` inclui 18 semanas, de 26 de outubro de 2026 a 28 de fevereiro de 2027. Contém referências públicas, sem os arquivos de mídia. Fora dessa seleção, a consulta depende da disponibilidade do calendário oficial para o servidor. Se falhar, o app oferece o link oficial e mantém o leitor disponível. A gravação bíblica completa aceita lacunas entre os marcadores de versículos. Trechos isolados continuam exigindo marcação exata.
+
+Para preparar uma semana adicional antes de publicar, execute `node scripts/meeting-weeks.mjs 2027-W09` substituindo a semana ISO. Confira as referências e os vínculos das imagens, rode `node --test tests/family-media.test.mjs` e atualize a versão do calendário no HTML e no cache do app ao lançar a atualização.

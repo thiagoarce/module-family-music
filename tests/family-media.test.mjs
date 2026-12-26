@@ -496,7 +496,7 @@ test('Meeting preparation keeps weekly reading, videos, study and paragraph pict
  for(const [key,w] of Object.entries(weeks)){
   assert.equal(key,w.week);
   const mid=route('midweek',w.midweek),wt=route('watchtower',w.watchtower);
-  assert.equal(mid[0].range.book,26);
+  assert.ok(mid[0].range?.book>0,key);
   assert.equal(mid.filter(r=>r.video).length,w.midweek.parts.flatMap(p=>p.videos).length);
   assert.ok(mid.some(r=>r.name==='Estudo de congregação'));
   assert.equal(wt.filter(r=>r.pictures.length).length,w.watchtower.images.length);
