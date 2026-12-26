@@ -487,3 +487,74 @@ test('absent EPUB: match a unique official issue, page and text before trusting 
  page=25;docs.push(2024487);assert.equal((await run()).status,422);
  assert.equal(requests.filter(url=>url.includes('fileformat=MP3')).length,1);
 });
+
+import {article, documents, weekPath, onRequestGet as media} from '../functions/api/meeting-media.js';
+
+test('Meeting preparation keeps weekly reading, videos, study and paragraph pictures together',()=>{
+ const c=client('study-audio.js','meeting-weeks.js','meeting-prep.js');
+ const route=c.FamilyMeetingPrep.route,weeks=c.FamilyMeetingWeeks;
+ for(const [key,w] of Object.entries(weeks)){
+  assert.equal(key,w.week);
+  const mid=route('midweek',w.midweek),wt=route('watchtower',w.watchtower);
+  assert.equal(mid[0].range.book,26);
+  assert.equal(mid.filter(r=>r.video).length,w.midweek.parts.flatMap(p=>p.videos).length);
+  assert.ok(mid.some(r=>r.name==='Estudo de congregação'));
+  assert.equal(wt.filter(r=>r.pictures.length).length,w.watchtower.images.length);
+  assert.equal(wt.at(-1).icon,'review');
+ }
+ const w=weeks['2026-W52'],mid=route('midweek',w.midweek);
+ assert.deepEqual([mid[0].range.first,mid[0].range.last],[7,8]);
+ assert.equal(mid[2].ref,'Partes 4–6');
+ assert.equal(mid[3].number,7);
+ assert.match(mid[4].title,/cap\. 22/);
+ assert.deepEqual(Array.from(route('watchtower',w.watchtower),r=>r.number),[11,14,18,undefined]);
+ assert.equal(weeks['2026-W53'].watchtower.doc,2026605);
+ assert.equal(weeks['2027-W01'].midweek.doc,202027001);
+ assert.equal(route('midweek',{})[0].range,null);
+});
+test('Public schedule only accepts unambiguous document IDs, media paths and caption references',()=>{
+ const now=new Date('2026-12-26T12:00Z');
+ assert.equal(weekPath('2026-W53',now),'2026/53');
+ assert.equal(weekPath('2025-W53',new Date('2025-12-28')),'');
+ assert.equal(weekPath('2027-W01',now),'2027/1');
+ assert.equal(weekPath('2027-W12',now),'');
+ const anchor=n=>'<a href="/pt/wol/d/r5/lp-t/'+n+'" class="pub-w docId-'+n+' docClass-40">x</a>';
+ assert.deepEqual(documents(anchor(2026605)),{watchtower:2026605});
+ assert.deepEqual(documents(anchor(2026605)+anchor(2026604)),{});
+ const fig=src=>'<figure><img src="'+src+'"><figcaption>(Veja os parágrafos 11 e 12.)</figcaption></figure>';
+ const path='/pt/wol/mp/r5/lp-t/w26/2026/618';
+ const wt=article('watchtower',2026604,'<article><h1>Amigos</h1>'+fig('https://example.org/1')+fig(path)+fig(path)+'</article>');
+ assert.deepEqual(wt.images,[{url:'https://wol.jw.org'+path,paragraph:11,last:12,label:'Imagem'}]);
+ const mw=article('midweek',202026409,'<article><h2>EZEQUIEL 9-10</h2><h2>Nossa Vida Cristã</h2><h3>7. Tema</h3><p><a data-video="a" href="https://www.jw.org/finder?lank=pub-jwb-115_7_VIDEO&amp;wtlocale=T">VÍDEO</a> <em>Filmes.</em> Depois, pergunte</p></article>');
+ assert.equal(mw.reading,'EZEQUIEL 9–10');
+ assert.equal(mw.parts[0].area,'life');
+ assert.deepEqual(mw.parts[0].videos,[{key:'pub-jwb-115_7_VIDEO',title:'Filmes'}]);
+});
+test('Video player rejects unrelated media and untrusted download hosts',async t=>{
+ const now=new Date(),d=new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate()));
+ d.setUTCDate(d.getUTCDate()+4-(d.getUTCDay()||7));
+ const year=d.getUTCFullYear(),key=year+'-W'+String(Math.ceil(((d-Date.UTC(year,0,1))/86400000+1)/7)).padStart(2,'0');
+ const request=k=>media({request:new Request('https://example.org/api/meeting-media?week='+key+'&video='+k)});
+ let url='https://example.org/track.mp4';
+ t.mock.method(globalThis,'fetch',async()=>Response.json({media:[{type:'video',languageAgnosticNaturalKey:'pub-jwb-115_7_VIDEO',files:[{label:'720p',mimetype:'video/mp4',progressiveDownloadURL:url}]}]}));
+ assert.equal((await request('pub-osg_16_VIDEO')).status,400);
+ assert.equal((await request('pub-jwb-115_7_VIDEO')).status,503);
+ url='https://cfp2.jw-cdn.org/a/track.mp4';
+ assert.deepEqual(await (await request('pub-jwb-115_7_VIDEO')).json(),{url});
+});
+test('Whole chapter audio tolerates a missing cue without inventing verse times',async t=>{
+ const markers=[1,2,4,5,7].map(n=>({verseNumber:n,startTime:'00:00:0'+n,duration:'00:00:00.8'}));
+ const track={file:{url:'https://cfp2.jw-cdn.org/a/bible.mp3'},booknum:26,track:7,duration:9,markers:{bibleBookNumber:26,bibleBookChapter:7,markers}};
+ const c=client('study-audio.js'),a=c.FamilyStudyAudio;
+ t.mock.method(globalThis,'fetch',async()=>Response.json({files:{T:{MP3:[track]}}}));
+ c.fetch=path=>audio({request:new Request('https://example.org'+path)});
+ const d=await a.loadChapter(26,7);
+ assert.equal(d.count,7);
+ assert.equal(d.verses.length,5);
+ assert.equal(a.chapterVerseAt(d.verses,3),0);
+ assert.equal(a.chapterVerseAt(d.verses,4.25),4);
+ assert.equal(a.chapterPageStart(d.verses,1),5);
+ assert.equal((await c.fetch('/?kind=bible&book=26&chapter=7&first=3')).status,422);
+ markers.push(markers[4]);
+ await assert.rejects(()=>a.loadChapter(26,7));
+});

@@ -1,0 +1,90 @@
+#worship-view.prep-active>.view-head{display:none}
+#worship-view.prep-active .worship-grid{margin:0}
+#worship-meetings-card{--accent:#89e4d1;--wash:#183e41;grid-column:1/-1;min-width:0;padding:0;border:0;background:none}
+#worship-meetings-card[data-meeting=watchtower]{--accent:#ffda94;--wash:#463926}
+#worship-meetings-card [hidden]{display:none!important}
+#worship-meetings-card button{margin:0;min-height:42px;padding:9px 16px;color:#e7f2fa;background:#1b3041;border:1px solid #385263;border-radius:11px;font-weight:600;line-height:1.24;font-size:clamp(16px,1.2vw,23px);cursor:pointer}
+#worship-meetings-card button:hover{border-color:var(--accent)}
+#worship-meetings-card button:focus{outline:3px solid white;outline-offset:3px;z-index:2;box-shadow:0 0 0 6px #071424;transform:none}
+#worship-meetings-card button:disabled{opacity:.55;cursor:default}
+.prep-head,.prep-dates,.prep-switch,.prep-tools,.prep-actions,.prep-controls{display:flex;align-items:center;gap:12px}
+.prep-head{justify-content:space-between;flex-wrap:wrap;margin:4px 0 16px}
+#worship-meetings-card h2{margin:0;font-size:clamp(26px,2.25vw,45px);letter-spacing:-.035em}
+.prep-dates{font-size:clamp(16px,1.32vw,25px);color:#d2e3ef}
+#worship-meetings-card .prep-dates button:not(:last-child),#worship-meetings-card .prep-controls button:not(:last-child){font-size:27px;line-height:1;padding:5px 14px}
+.prep-switch{margin-bottom:16px}
+#worship-meetings-card button[aria-pressed=true]{color:var(--accent);background:var(--wash);border-color:var(--accent)}
+#worship-meetings-card .prep-switch button{padding:12px 23px;font-size:clamp(17px,1.36vw,24px);white-space:nowrap;border-radius:30px}
+#worship-meetings-card .prep-switch button[aria-pressed=true],#worship-meetings-card .prep-cta{background:var(--accent);border-color:var(--accent);color:#0b2229}
+#prep-topic{color:#bdd1e0;font-size:clamp(16px,1.3vw,26px);margin-left:12px}
+.prep-work{display:grid;grid-template-columns:minmax(0,31fr) minmax(0,69fr);gap:clamp(16px,2vw,36px)}
+#prep-list{display:flex;gap:10px;flex-direction:column;min-width:0}
+#worship-meetings-card #prep-list button{display:flex;align-items:center;text-align:left;justify-content:flex-start;gap:14px;padding:clamp(10px,1.5vh,20px) clamp(12px,1.18vw,24px);background:#152738;border-color:#253c50;flex:1;max-height:13vh}
+#worship-meetings-card #prep-list button[aria-pressed=true]{background:var(--wash);border-color:var(--accent)}
+#prep-list svg{width:clamp(25px,2.2vw,42px);stroke:currentColor;fill:none;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round;flex:none}
+#prep-list span:nth-child(2){min-width:0;flex:1}
+#prep-list span:last-child{font-size:26px}
+#prep-list strong{font-size:clamp(17px,1.35vw,28px);display:block;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+#prep-list small{display:block;color:#c2d3df;font-size:clamp(14px,1.1vw,22px);margin-top:3px}
+#prep-stage{display:flex;align-items:center;position:relative;min-height:46vh;border-radius:20px;background:radial-gradient(ellipse at 100% 0,var(--wash),transparent 79%),#15293b;border:1px solid #324b5e;overflow-wrap:anywhere}
+#prep-stage.with-art{display:grid;grid-template-columns:54% minmax(0,1fr)}
+.prep-body{padding:clamp(24px,3.1vw,68px);max-width:57em}
+.with-art .prep-body{padding:clamp(18px,1.8vw,40px)}
+.prep-body small{color:var(--accent);text-transform:uppercase;letter-spacing:.09em;font-size:clamp(14px,1.12vw,23px);font-weight:700}
+.prep-body h3{margin:10px 0;font-size:clamp(32px,3.45vw,78px);letter-spacing:-.035em;line-height:1.08}
+.with-art h3{font-size:clamp(24px,2vw,46px)}
+#worship-meetings-card .prep-body p{font-size:clamp(20px,1.75vw,38px);line-height:1.31;max-width:36em;color:#ebf3f8;margin:1em 0}
+#worship-meetings-card .with-art p{font-size:clamp(18px,1.45vw,32px)}
+.prep-note{font-size:clamp(16px,1.28vw,26px);color:#b6cddd;line-height:1.4}
+.prep-actions,.prep-tools{flex-wrap:wrap}
+#worship-meetings-card .prep-actions button{min-height:48px;padding:12px 18px;font-size:clamp(17px,1.32vw,28px)}
+#worship-meetings-card .prep-art{height:100%;width:100%;padding:0;background:#07131c;border:0;border-radius:19px 0 0 19px;position:relative;min-height:37vh}
+.prep-art img{position:absolute;inset:0;height:100%;width:100%;object-fit:contain;border-radius:inherit}
+.prep-tools{margin:18px 0 12px}
+.prep-tools>button:nth-child(4){margin-left:auto!important}
+.prep-tools>div{flex-basis:100%;color:#b6cddd}
+.prep-tools>div span{margin-right:1em}
+#worship-meetings-card #worship-week-open{background:none;border:none;padding-left:0;color:#b5cdde}
+#worship-meetings-card>p.muted{font-size:15px;color:#abc2d5}
+#prep-stage>.prep-missing{position:absolute;bottom:8px;right:16px}
+.prep-missing{color:#c9daea;font-size:16px;padding:8px}
+body.prep-full{overflow:hidden}
+#prep-screen{position:fixed;inset:0;background:#04090e;z-index:9999;display:flex;flex-direction:column;align-items:stretch}
+#prep-visual{display:flex;align-items:center;justify-content:center;min-height:0;flex:1}
+#prep-visual img,#prep-visual video{width:100%;height:100%;object-fit:contain}
+.prep-controls{padding:14px 3vw 20px;justify-content:center;background:#0c1d2b}
+#prep-caption{text-align:center;flex:1;font-size:clamp(18px,1.48vw,36px)}
+@media(min-width:761px) and (max-height:800px){
+ .prep-head,.prep-switch{margin:0 0 11px}
+ #prep-list{gap:8px}
+ #worship-meetings-card #prep-list button{padding:9px 12px}
+ .prep-tools{margin-top:12px}
+}
+@media(max-width:760px){
+ .prep-work{display:flex;flex-direction:column;gap:12px}
+ .prep-head,.prep-switch,.prep-dates,.prep-tools,.prep-actions,.prep-controls{gap:8px}
+ .prep-head{margin:0 0 14px}
+ .prep-dates{width:100%;justify-content:space-between;font-size:14px;text-align:center}
+ #worship-meetings-card #worship-week-today:disabled{display:none}
+ #worship-meetings-card button,#worship-meetings-card .prep-actions button{font-size:15px;padding:9px 11px;min-height:44px}
+ .prep-switch{flex-wrap:wrap;margin-bottom:8px}
+ #worship-meetings-card .prep-switch button{font-size:16px;flex:auto;padding:10px}
+ #prep-topic{width:100%;font-size:15px;margin:3px 0}
+ #prep-list{display:flex;flex-direction:row;overflow-x:auto;padding:7px;scroll-snap-type:x proximity}
+ #worship-meetings-card #prep-list button{flex:none;max-width:80vw;max-height:none;padding:10px;gap:8px;scroll-snap-align:start}
+ #prep-list span:last-child{display:none}
+ #prep-list strong{font-size:15px}
+ #prep-stage,#prep-stage.with-art{display:flex;flex-direction:column;align-items:stretch;min-height:0}
+ #worship-meetings-card .prep-art{height:29vh;min-height:175px;border-radius:19px 19px 0 0}
+ .prep-body{padding:20px}
+ .prep-body h3{font-size:29px}
+ #worship-meetings-card .prep-body p{font-size:18px}
+ .prep-tools>button{flex:auto}
+ .prep-controls{padding:12px 8px 24px}
+ #prep-caption{font-size:14px}
+ #prep-stage>.prep-missing{position:static}
+}
+#worship-view.prep-active>.worship-source{display:none}
+#prep-stage.prep-unavailable{display:flex;flex-direction:column;align-items:flex-start;justify-content:center}
+#prep-stage.prep-unavailable>.prep-missing{position:static;margin:0 12px 12px}
+#epub-bible-verses .prep-chapter-label{display:block;margin:4vh 0 2vh;color:#89e4d1;line-height:1.15;font-size:clamp(34px,4.4vw,82px)}

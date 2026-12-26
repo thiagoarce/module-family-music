@@ -24,7 +24,7 @@ export async function onRequestPost({request,env}){
  const q=new URL(request.url).searchParams,week=q.get("week"),kind=q.get("kind");
  if(kind!=="midweek"&&kind!=="watchtower")return reply({error:"Tipo de reunião inválido."},400);
  const now=Date.now();if(week!==weekAt(now))return reply({error:"Leitura online limitada à semana atual (horário de Brasília).",code:"WEEK_LIMIT"},400);
- let m=refs[week]?.[kind];const knownDocs={"2026-W50":2026601,"2026-W51":2026602,"2026-W52":2026604};
+ let m=refs[week]?.[kind];const knownDocs={"2026-W50":2026601,"2026-W51":2026602,"2026-W52":2026604,"2026-W53":2026605};
  const c=new AbortController(),timer=setTimeout(()=>c.abort(),25000);
  const resolveWatch=()=>discoverWatchtower(week,c.signal).catch(()=>watchtowerByDate(now,c.signal));
  try{if(!m)m=kind==="watchtower"?await resolveWatch():await discoverMidweek(now,c.signal);if(!m)return reply({error:"Arquivo da semana não confirmado.",code:"NOT_MAPPED"},404);const r=await fetch(m.url,{redirect:"manual",signal:c.signal,headers:{Accept:"application/rtf, text/rtf, */*"}});if(!r.ok){if(r.body)await r.body.cancel();return reply({error:"Fonte oficial retornou HTTP "+r.status,code:"SOURCE_HTTP"},502);}const section=buildSection(await readBytes(r),m.title);let doc=kind==="watchtower"?(m.doc||knownDocs[week]||0):0,sync=null;if(kind==="watchtower"&&!doc){try{const candidate=await resolveWatch();if(candidate?.file===m.file)doc=candidate.doc;}catch{}}if(doc&&doc!==2026601){

@@ -5,7 +5,7 @@ var refs={
 "2026-W50":{midweek:{doc:202026406,title:"Ezequiel 3–4",issue:"202611"},watchtower:{doc:2026601,title:"Mostre que você é grato — Por que e como?",issue:"202610"}},
 "2026-W51":{midweek:{doc:202026407,title:"Ezequiel 5–6",issue:"202611"},watchtower:{doc:2026602,title:"É um privilégio poder participar em milagres modernos!",issue:"202610"}},
 "2026-W52":{midweek:{doc:202026408,title:"Ezequiel 7–8",issue:"202611"},watchtower:{doc:2026604,title:"Com bons amigos ‘podemos resistir’",issue:"202610"}},
-"2026-W53":{midweek:{title:"Ezequiel 9–10",issue:"202611"},watchtower:{title:"Tire tempo para o texto diário",issue:"202610"}}
+"2026-W53":{midweek:{doc:202026409,title:"Ezequiel 9–10",issue:"202611"},watchtower:{doc:2026605,title:"Tire tempo para o texto diário",issue:"202610"}}
 };
 var months=["janeiro","fevereiro","marco","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
 function norm(s){s=String(s||"").toLowerCase();try{s=s.normalize("NFD").replace(/[\u0300-\u036f]/g,"");}catch(e){}return s.replace(/[\u200b-\u200f\u202a-\u202e\u2060\ufeff]/g,"").replace(/[^a-z0-9]+/g," ").trim();}
