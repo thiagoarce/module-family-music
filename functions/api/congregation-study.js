@@ -34,7 +34,7 @@ function parseArticle(html){const titleMatch=/<h1\b[^>]*>([\s\S]*?)<\/h1\s*>/i.e
  // WOL chapter body identified by publication paragraph IDs. Do not include page chrome.
  const blocks=[],images=[],used=new Set();let state="reading",lastQuestion=-1;
  const tail=html.slice(titleMatch.index+titleMatch[0].length),tokens=/<figure\b[^>]*>([\s\S]*?)<\/figure\s*>|<(p|h[234])\b([^>]*)>([\s\S]*?)<\/\2\s*>/gi;
- for(const m of tail.matchAll(tokens)){if(m[1]!==undefined){for(const a of m[1].matchAll(/<a\b([^>]*)>/gi)){const url=safeImage(attr(a[1],"href"));if(url&&!images.some(x=>x.url===url)){images.push({url,label:"Imagem",block:Math.max(0,blocks.length-1)});break;}}continue;}
+ for(const m of tail.matchAll(tokens)){if(m[1]!==undefined){for(const a of m[1].matchAll(/<(img|a)\b([^>]*)>/gi)){const url=safeImage(attr(a[2],a[1]==="img"?"src":"href"));if(url&&!images.some(x=>x.url===url)){images.push({url,label:"Imagem",block:Math.max(0,blocks.length-1)});break;}}continue;}
  const tag=m[2],a=m[3],inner=m[4],id=attr(a,"data-pid")||(/^p(\d+)$/.exec(attr(a,"id"))||[])[1];if(!id||!/^\d{1,4}$/.test(id)||used.has(id))continue;const t=plain(inner),n=norm(t);if(!t||t.length>8000)continue;used.add(id);
  if(/^(?:edicao impressa|sua resposta|a sua resposta)$/.test(n))continue;
  if(/^(?:leia o relato na biblia|para considerar|analise mais a fundo|medite no que aprendeu|pense no quadro completo|aprenda mais)\s*[:.]?$/.test(n))state="questions";
@@ -51,12 +51,21 @@ export async function onRequestPost({request,env}){
  const week=new URL(request.url).searchParams.get("week");if(week!==weekAt(Date.now()))return reply({error:"Estudo online limitado à semana atual."},400);
  const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),20000);let source="",stage="workbook";
  try{
+ const {default:weeks}=await import("../../meeting-weeks.js");
+ const {assignedBook,catalogBook}=await import("../_shared/congregation-rtf.js");
+ const guide=weeks[week]?.midweek;
+ const assignment=assignedBook(guide);
+ if(assignment){
+  const result=await catalogBook(assignment,ctrl.signal).catch(()=>null);
+  if(result)return reply({week,citation:assignment.ref,...result});
+ }
  const [year,w]=week.split("-W");
  const known={"2026-W50":202026406,"2026-W51":202026407,"2026-W52":202026408};
- const workbook=known[week]?WOL+"/pt/wol/d/r5/lp-t/"+known[week]:WOL+"/pt/wol/meetings/r5/lp-t/"+year+"/"+Number(w);
+ const workbookDoc=guide?.doc||known[week];
+ const workbook=workbookDoc?WOL+"/pt/wol/d/r5/lp-t/"+workbookDoc:WOL+"/pt/wol/meetings/r5/lp-t/"+year+"/"+Number(w);
  const page=await bounded(await get(workbook,ctrl.signal));
  let cite=weeklyCitation(page);
- if(!cite&&!known[week]){
+ if(!cite&&!workbookDoc){
   const path=workbookPath(page);
   if(path)cite=weeklyCitation(await bounded(await get(WOL+path,ctrl.signal)));
  }

@@ -1,7 +1,7 @@
-/* Family Media v2.7.1: cache only public app shell, never user data or media. */
-const RELEASE="2.7.1", CACHE="family-media-shell-v2701";
+/* Family Media v2.7.2: cache only public app shell, never user data or media. */
+const RELEASE="2.7.2", CACHE="family-media-shell-v2720";
 const PREFIX="family-media-shell-";
-const STATIC=["/","/remote.html","/qr-local.js","/reader-remote.js?v=2600","/reader-remote.css?v=2600","/family-sync-core.js?v=2500","/pwa.js?v=2701","/offline-audio.js?v=199","/vendor/jszip-3.10.1.min.js","/epub-reader.js?v=2500","/essential-library.js?v=2500","/meeting-weeks.js?v=2701","/meeting-prep.js?v=2701","/meeting-prep.css?v=2700","/meeting-material.js?v=2700","/meeting-study.js?v=2320","/midweek-study.js?v=2322","/congregation-study.js?v=2500","/daily-reader.js?v=2314","/study-audio.js?v=2700","/study-gallery.js?v=2326","/manifest.webmanifest","/icons/family-180.png","/icons/family-192.png","/icons/family-512.png"];
+const STATIC=["/","/remote.html","/qr-local.js","/reader-remote.js?v=2600","/reader-remote.css?v=2600","/family-sync-core.js?v=2500","/pwa.js?v=2720","/offline-audio.js?v=199","/vendor/jszip-3.10.1.min.js","/epub-reader.js?v=2500","/essential-library.js?v=2500","/meeting-weeks.js?v=2720","/meeting-prep.js?v=2720","/music-order.js?v=2720","/meeting-prep.css?v=2720","/meeting-material.js?v=2700","/meeting-study.js?v=2320","/midweek-study.js?v=2322","/congregation-study.js?v=2720","/daily-reader.js?v=2314","/study-audio.js?v=2700","/study-gallery.js?v=2326","/manifest.webmanifest","/icons/family-180.png","/icons/family-192.png","/icons/family-512.png"];
 const PAGES=new Map([["/","/"],["/index.html","/"],["/remote.html","/remote.html"],["/remote","/remote.html"]]);
 const ASSETS=new Set(STATIC.filter(x=>x!=="/"&&x!=="/remote.html"));
 function cacheKey(request,origin){

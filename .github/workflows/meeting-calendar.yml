@@ -1,0 +1,42 @@
+name: Update weekly meeting calendar
+
+on:
+  schedule:
+    - cron: '23 9 * * 1,4'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [.github/workflows/meeting-calendar.yml]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: family-media-meeting-calendar
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Refresh and verify public meeting references
+        run: |
+          node scripts/meeting-weeks.mjs --sync
+          node --test tests/family-media.test.mjs
+      - name: Publish verified calendar
+        run: |
+          if git diff --quiet -- meeting-weeks.js; then
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add meeting-weeks.js
+          git commit -m "chore: sync weekly meeting calendar"
+          git pull --rebase
+          git push

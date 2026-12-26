@@ -32,7 +32,7 @@ function cleanState(s){
  if(!s||typeof s!=="object")return null;
  const favorites=[...new Set((Array.isArray(s.favorites)?s.favorites:[]).filter(ident))].slice(0,2000).sort();
  const playlists=[];
- for(const p of (Array.isArray(s.playlists)?s.playlists:[]).slice(0,100)){if(!p||typeof p.name!=="string"||!p.name.trim()||!p.config)continue;const c=p.config,mode=["mixed","audio","video"].includes(c.mode)?c.mode:"mixed",order=["shuffle","language","title","recent"].includes(c.order)?c.order:"shuffle",descriptionFilter=["include","exclude","only"].includes(c.descriptionFilter)?c.descriptionFilter:"exclude";
+ for(const p of (Array.isArray(s.playlists)?s.playlists:[]).slice(0,100)){if(!p||typeof p.name!=="string"||!p.name.trim()||!p.config)continue;const c=p.config,mode=["mixed","audio","video"].includes(c.mode)?c.mode:"mixed",order=["fresh","shuffle","language","title","recent"].includes(c.order)?c.order:"shuffle",descriptionFilter=["include","exclude","only"].includes(c.descriptionFilter)?c.descriptionFilter:"exclude";
  playlists.push({name:short(p.name.trim(),80),config:{descriptionFilter,mode,order,repeat:c.repeat===true,languages:Array.isArray(c.languages)?[...new Set(c.languages.filter(l=>LANGS.includes(l)))]:null,categories:Array.isArray(c.categories)?[...new Set(c.categories.filter(l=>CATS.includes(l)))]:null}});}
  const history=[];
  for(const r of (Array.isArray(s.history)?s.history:[]).slice(0,300)){const t=r?.track;if(!t||t.category!=="programs"||!GROUPS.includes(t.group)||!ident(t.id+"|"+t.language)||!t.id.startsWith("program:")||!official(t.videoUrl))continue;

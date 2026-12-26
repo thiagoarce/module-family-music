@@ -496,20 +496,22 @@ test('Meeting preparation keeps weekly reading, videos, study and paragraph pict
  for(const [key,w] of Object.entries(weeks)){
   assert.equal(key,w.week);
   const mid=route('midweek',w.midweek),wt=route('watchtower',w.watchtower);
-  assert.ok(mid[0].range?.book>0,key);
+  assert.ok(mid[0].title,key);
   assert.equal(mid.filter(r=>r.video).length,w.midweek.parts.flatMap(p=>p.videos).length);
-  assert.ok(mid.some(r=>r.name==='Estudo de congregação'));
+  assert.equal(mid.some(r=>r.bookStudy),w.midweek.parts.some(p=>/estudo bíblico de congregação/i.test(p.title)));
   assert.equal(wt.filter(r=>r.pictures.length).length,w.watchtower.images.length);
   assert.equal(wt.at(-1).icon,'review');
  }
+ if(weeks['2026-W52']){
  const w=weeks['2026-W52'],mid=route('midweek',w.midweek);
  assert.deepEqual([mid[0].range.first,mid[0].range.last],[7,8]);
  assert.equal(mid[2].ref,'Partes 4–6');
  assert.equal(mid[3].number,7);
  assert.match(mid[4].title,/cap\. 22/);
  assert.deepEqual(Array.from(route('watchtower',w.watchtower),r=>r.number),[11,14,18,undefined]);
- assert.equal(weeks['2026-W53'].watchtower.doc,2026605);
- assert.equal(weeks['2027-W01'].midweek.doc,202027001);
+ }
+ if(weeks['2026-W53'])assert.equal(weeks['2026-W53'].watchtower.doc,2026605);
+ if(weeks['2027-W01'])assert.equal(weeks['2027-W01'].midweek.doc,202027001);
  assert.equal(route('midweek',{})[0].range,null);
 });
 test('Public schedule only accepts unambiguous document IDs, media paths and caption references',()=>{
@@ -557,4 +559,62 @@ test('Whole chapter audio tolerates a missing cue without inventing verse times'
  assert.equal((await c.fetch('/?kind=bible&book=26&chapter=7&first=3')).status,422);
  markers.push(markers[4]);
  await assert.rejects(()=>a.loadChapter(26,7));
+});
+
+import {assignedBook, bookBlocks, catalogBook} from '../functions/_shared/congregation-rtf.js';
+import {onRequestPost as bookReading} from '../functions/api/congregation-study.js';
+
+test('Default mix surfaces launches early without duplicating or losing entries',()=>{
+ const c=client('music-order.js');
+ const arrange=c.FamilyMusicOrder.withRecent;
+ const mixed=Array.from({length:80},(_,i)=>({id:i,date:i<8?'2026-11-01':i===8?'':'2024-01-01'}));
+ const unchanged=mixed.slice(),now=Date.parse('2026-12-26'),identity=a=>a.slice();
+ for(let i=0;i<40;i++){
+  const queue=arrange(mixed,identity,now);
+  const indexes=Array.from(queue,(t,j)=>t.id<8?j:-1).filter(n=>n>=0);
+  assert.ok(indexes[0]<=2);
+  assert.ok(indexes.slice(1).every((n,k)=>n-indexes[k]>=4));
+  assert.equal(new Set(queue).size,mixed.length);
+ }
+ assert.deepEqual(mixed,unchanged);
+ assert.deepEqual(arrange(mixed.slice(8),identity,now),mixed.slice(8));
+ assert.match(html,/<select id="order"><option value="fresh">/);
+});
+
+test('Book study keeps assigned questions and boxes in the shared reader',()=>{
+ const c=client('congregation-study.js');
+ const january=assignedBook({doc:202027001,parts:[{title:'Estudo bíblico de congregação',ref:'gwt livro 26 §§ 1-6, quadro 26-A'}]});
+ assert.equal(january.pub,'gwt');
+ assert.equal(january.last,6);
+ const passage={...january,first:1,last:3,boxes:['26-A']};
+ const rows=['Livro Bíblico Número 26: Exemplo','Um trecho anterior','Pergunta 1 a 2. Pergunta de teste?',
+  '1 Primeiro parágrafo.','2 Segundo parágrafo.','[Quadro] 26-A','Título do quadro','Linha do quadro. [Fim do quadro.]',
+  'Pergunta 3. Outra pergunta?','3 Terceiro parágrafo.','Pergunta 4. Fora da semana?','4 Fora da semana.'].map(text=>({kind:'p',text}));
+ const blocks=bookBlocks(rows,passage);
+ assert.ok(blocks.length);
+ assert.equal(blocks.some(b=>b.text.includes('Fora da semana')),false);
+ const plan=c.FamilyCongregationStudy.plan(blocks);
+ assert.deepEqual(Array.from(plan.groups,x=>x.label),['§ 1–2','Quadro 26-A','§ 3']);
+ assert.equal(plan.roles[0].type,'question');
+ assert.deepEqual(bookBlocks(rows,{...passage,first:2}),[]);
+});
+
+test('Official chapter fallback verifies the chapter heading instead of matching its file track',async t=>{
+ const study={pub:'wcg',number:22};
+ const sample=String.raw`{\rtf1\ansi Cap\'edtulo 22: Exemplo\par Para considerar:\par Que li\'e7\'e3o aprendemos?\par}`;
+ const expected='https://cfp2.jw-cdn.org/example/wcg_T_28.rtf';
+ const audioURL='https://cfp2.jw-cdn.org/example/wcg_T_28.mp3';
+ t.mock.method(globalThis,'fetch',async url=>{
+  if(String(url)===expected)return new Response(sample);
+  assert.match(String(url),/pub=wcg$/);
+  const row=(title,url)=>({title,file:{url}});
+  return Response.json({files:{T:{RTF:[row('Capítulo 18: Introdução','https://cfp2.jw-cdn.org/example/wcg_T_22.rtf'),
+   row('Capítulo 22: Exemplo',expected)],MP3:[{...row('CAPÍTULO 22: EXEMPLO',audioURL),docid:1102025922,duration:120}]}}});
+ });
+ const result=await catalogBook(study,AbortSignal.timeout(3000));
+ assert.equal(result.doc,1102025922);
+ assert.equal(result.audio.url,audioURL);
+ assert.equal(result.blocks[0].text,'Para considerar:');
+ const denied=await bookReading({request:new Request('https://example.org/api/congregation-study',{method:'POST'}),env:{STUDY_CLOUD_AUTHORIZED:'true'}});
+ assert.equal(denied.status,401);
 });

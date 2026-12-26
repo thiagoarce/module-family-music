@@ -56,6 +56,7 @@ function route(kind,data){
   }
   if(/estudo bíblico de congregação/i.test(p.title)){
    add("book","Estudo de congregação","Parte "+p.number,p.ref||p.title,"O que aprendemos sobre Jeová? Em que situação da nossa semana podemos usar essa lição?",p.number,p.images);
+   rows[rows.length-1].bookStudy=true;
   }else if(p.area==="life"&&!p.videos.length){
    add("talk",p.title,"Parte "+p.number,"Nossa Vida Cristã","Que situação do dia a dia faz você lembrar deste assunto?",p.number,p.images);
   }
@@ -157,6 +158,11 @@ function create(actions){
    button(buttons,local?"▶︎  Assistir":"▶︎  Ver no JW.org ↗︎",function(){if(local)play(this,r.video);else external(videoLink(r.video));},"prep-cta");
   }
   if(r.pictures.length)button(buttons,r.pictures.length>1?"Ver imagens":"Ampliar",function(){zoom(this,0);},r.video?"":"prep-cta");
+  if(r.bookStudy){
+   var note=node(body,"p","","prep-book-status");
+   note.setAttribute("role","status");note.hidden=true;
+   button(buttons,"Abrir estudo de livro",function(){actions.book(week,r.title,this,note);},"prep-cta");
+  }
   if(r.number&&!r.range)button(buttons,kind==="watchtower"?"Ler § "+r.number:"Ler parte "+r.number,function(){actions.read(kind,r.number);});
   if(!buttons.children.length)button(buttons,r.icon==="review"?"Marcar preparada":"Abrir publicação ↗",function(){
    if(r.icon==="review"){var b=id("worship-"+kind);if(b.getAttribute("aria-pressed")!=="true")b.click();b.focus();}else external(source());
@@ -183,16 +189,47 @@ function create(actions){
    button(stage.lastChild,"Tentar novamente",function(){load(week);focus();});
   }
  }
+ var storageKey="fm-meeting-media-v1";
+ function remembered(key){
+  try{
+   var rows=JSON.parse(localStorage.getItem(storageKey)||"[]");
+   return Array.isArray(rows)&&rows.find(function(row){return row&&row.week===key;})||{};
+  }catch(e){return {};}
+ }
+ function retain(row){
+  try{
+   var rows=JSON.parse(localStorage.getItem(storageKey)||"[]");
+   rows=Array.isArray(rows)?rows.filter(function(x){return x&&x.week!==row.week;}):[];
+   rows.unshift(row);localStorage.setItem(storageKey,JSON.stringify(rows.slice(0,12)));
+  }catch(e){}
+ }
  function load(w){
-  var request=week=Object.assign({},w);data=root.FamilyMeetingWeeks[w.key]||{};pending=!data.week;render();
+  var request=week=Object.assign({},w),bundled=root.FamilyMeetingWeeks[w.key];
+  data=Object.assign({},remembered(w.key),bundled);
+  pending=!data.midweek||!data.watchtower;
+  render();
   if(!pending)return;
+  var timer=setTimeout(function(){finish(null);},13000);
+  var settled=false;
   function finish(d){
+   if(settled)return;
+   settled=true;clearTimeout(timer);
    if(week!==request)return;
    var restore=list.contains(document.activeElement)||stage.contains(document.activeElement);
-   data=d&&d.week===w.key?d:{};pending=false;render();if(restore)focus();
+   if(d&&d.week===w.key){
+    data=Object.assign({},data,d);
+    retain(data);
+   }
+   pending=false;render();if(restore)focus();
   }
-  fetch("/api/meeting-media?week="+w.key).then(function(r){return r.json();}).then(finish,function(){finish(null);});
+  fetch("/api/meeting-media?week="+w.key).then(function(r){return r.ok?r.json():null;}).then(finish,function(){finish(null);});
  }
+ window.addEventListener("online",function(){
+  if(week&&(!data.midweek||!data.watchtower)&&!pending){
+   var restore=list.contains(document.activeElement)||stage.contains(document.activeElement);
+   load(week);if(restore)focus();
+  }
+ });
  function show(w){
   if(week&&week.key===w.key)return;
   close(false);position={};
