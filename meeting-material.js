@@ -40,10 +40,10 @@ async function download(w,k,store,onStage){
 }
 async function cloud(w,k,key){
  if(!/^[0-9a-f]{48}$/.test(String(key||"")))throw Error("Conecte sua biblioteca familiar em Ajustes.");
- var m=meta(w,k),filename=expectedFile(w,k);if((!m||!filename)&&k!=="watchtower")throw Error("Arquivo da semana ainda não confirmado.");
+ var m=meta(w,k),filename=expectedFile(w,k);if(k!=="midweek"&&k!=="watchtower")throw Error("Reunião inválida.");
  var r=await fetch("/api/meeting-reading?week="+encodeURIComponent(w.key)+"&kind="+encodeURIComponent(k),{method:"POST",credentials:"omit",cache:"no-store",headers:{Authorization:"Bearer "+key}}),d=await r.json();
  if(!r.ok){var err=Error(d.error||"Leitura online indisponível.");err.code=d.code||"";throw err;}
- var p=d.sections&&d.sections[0];if(d.privateReading!==true||d.week!==w.key||d.kind!==k||(filename?d.filename!==filename:!/^w_T_20\d{4}_[0-9]{2}\.rtf$/i.test(d.filename))||!Array.isArray(d.sections)||d.sections.length!==1||!p||(m?p.title!==m.title:typeof p.title!=="string"||!p.title)||!Array.isArray(p.blocks)||p.blocks.length<3||p.blocks.length>800||p.blocks.some(function(b){return !b||typeof b.text!=="string"||["p","h"].indexOf(b.kind)<0;})||p.blocks.reduce(function(n,b){return n+b.text.length;},0)>120000)throw Error("Resposta incompatível com a reunião selecionada.");
+ var p=d.sections&&d.sections[0];if(d.privateReading!==true||d.week!==w.key||d.kind!==k||(filename?d.filename!==filename:!(k==="midweek"?/^mwb_T_20\d{4}_[0-9]{2}\.rtf$/i:/^w_T_20\d{4}_[0-9]{2}\.rtf$/i).test(d.filename))||!Array.isArray(d.sections)||d.sections.length!==1||!p||(m?p.title!==m.title:typeof p.title!=="string"||!p.title)||!Array.isArray(p.blocks)||p.blocks.length<3||p.blocks.length>800||p.blocks.some(function(b){return !b||typeof b.text!=="string"||["p","h"].indexOf(b.kind)<0;})||p.blocks.reduce(function(n,b){return n+b.text.length;},0)>120000)throw Error("Resposta incompatível com a reunião selecionada.");
  var doc=Number(d.doc),source=Number.isInteger(doc)&&doc>=1000000&&doc<=999999999?{doc:doc,title:p.title,url:"https://wol.jw.org/pt/wol/d/r5/lp-t/"+doc}:m;return {id:"cloud-"+d.filename.toLowerCase(),title:p.title,year:0,sections:[p],privateReading:true,meetingSource:source,meetingSync:d.sync&&d.sync.doc===doc?d.sync:null};
 }
 root.FamilyMeetingMaterial={cloud:cloud,meta:meta,find:find,kind:kind,dateMatch:dateMatch,issue:issue,download:download,expectedFile:expectedFile,selectRtf:selectRtf,importRtf:importRtf};

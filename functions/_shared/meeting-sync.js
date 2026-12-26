@@ -11,3 +11,30 @@ function images(html){const out=[],seen=new Set();for(const f of html.matchAll(/
 function sec(s){if(typeof s!=="string"||!/^\d{2,}:[0-5]\d:[0-5]\d(?:\.\d{1,3})?$/.test(s))return null;const a=s.split(":").map(Number);return a[0]*3600+a[1]*60+a[2];}
 function synchronize(doc,t,groups){const url=safe(t.file?.url,".mp3"),total=Number(t.duration),rows=t.markers?.markers;if(!url||Number(t.docid)!==doc||Number(t.markers?.documentId)!==doc||!Number.isFinite(total)||total<=0||total>3600||!Array.isArray(rows)||rows.length>500||!groups.length)return null;const map=new Map(),dups=new Set();for(const r of rows){const id=r.mepsParagraphId,start=sec(r.startTime),len=sec(r.duration);if(!Number.isInteger(id)||start===null||len===null||len<=0||start+len>total+.1)continue;if(map.has(id))dups.add(id);map.set(id,{id,start,end:Number((start+len).toFixed(3))});}let prev=-1;const result=[];for(const g of groups){const ids=[g.qid,...g.segments];if(new Set(ids).size!==ids.length||ids.some(id=>dups.has(id)||!map.has(id)))return null;const marks=ids.map(id=>map.get(id));for(const x of marks){if(x.start<prev-.01)return null;prev=x.end;}result.push({first:g.first,last:g.last,start:marks[0].start,end:marks[marks.length-1].end,question:marks[0],paragraphs:g.pids.map(id=>map.get(id))});}return {doc,track:{url,start:0,end:total,id:doc,label:"Gravação oficial de A Sentinela"},groups:result};}
 export async function meetingSync(doc,signal){const html=await get(WOL+"/pt/wol/d/r5/lp-t/"+doc,signal),groups=structure(html),photos=images(html);let audio=null;try{const d=JSON.parse(await get(BASE+"fileformat=MP3&docid="+doc+"&txtCMSLang=T",signal)),tracks=(d?.files?.T?.MP3||[]).filter(x=>Number(x.docid)===doc);if(tracks.length===1)audio=synchronize(doc,tracks[0],groups);}catch{}return {doc,images:photos,audio,diagnostic:{questions:groups.length,images:photos.length,audio:!!audio}};}
+// Match only the server's current Monday–Sunday range within the corresponding issue.
+export async function discoverMidweek(now,signal){
+ const date=new Date(now-3*3600000);
+ const monday=new Date(Date.UTC(date.getUTCFullYear(),date.getUTCMonth(),date.getUTCDate()-(date.getUTCDay()+6)%7));
+ const sunday=new Date(+monday+6*86400000);
+ const month=monday.getUTCMonth(),year=monday.getUTCFullYear();
+ const issue=year+String(month-month%2+1).padStart(2,"0");
+ const names="janeiro fevereiro março abril maio junho julho agosto setembro outubro novembro dezembro".split(" ");
+ const first=monday.getUTCDate(),last=sunday.getUTCDate(),endYear=sunday.getUTCFullYear();
+ const startMonth=names[month],endMonth=names[sunday.getUTCMonth()];
+ const start=first+(month===sunday.getUTCMonth()?"(?: de "+startMonth+")?":" de "+startMonth)+(year!==endYear?"(?: de "+year+")?":"");
+ const pattern=new RegExp("^"+start+"\\s*(?:[-–—]|a)\\s*"+last+" de "+endMonth+"(?: de "+endYear+")?(?=$|\\s*[:|—–-])","i");
+ const d=JSON.parse(await get(BASE+"fileformat=RTF&pub=mwb&issue="+issue+"&txtCMSLang=T",signal));
+ const found=[];
+ for(const row of d?.files?.T?.RTF||[]){
+  const url=safe(row.file?.url,".rtf");
+  if(!url)continue;
+  const file=new URL(url).pathname.split("/").pop();
+  if(!new RegExp("^mwb_T_"+issue+"_[0-9]{2}\\.rtf$","i").test(file)||Number(row.track)!==Number(file.slice(-6,-4)))continue;
+  let title=plain(String(row.title||"")).replace(/[\u200b-\u200f\u2060\ufeff]/g,"").replace(/\s+/g," ").trim();
+  try{if(/[ÃÂ]/.test(title))title=new TextDecoder("utf-8",{fatal:true}).decode(Uint8Array.from(title,c=>c.charCodeAt(0)));}catch{}
+  const match=pattern.exec(title);
+  if(!match||title.length>220)continue;
+  found.push({title:title.slice(match[0].length).replace(/^[\s:|—–-]+/,"")||title,url,file});
+ }
+ return found.length===1?found[0]:null;
+}
