@@ -1,0 +1,10 @@
+.reader-remote[hidden]{display:none!important}
+.reader-remote{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;background:#142b3d;border:1px solid #416882;border-radius:18px;padding:16px;margin:14px 0;color:#f0f7ff}
+.reader-remote strong,.reader-remote small,.reader-remote span{grid-column:1/-1;text-align:left;line-height:1.35}
+.reader-remote strong{font-size:20px}
+.reader-remote small{color:#9ad6f6;letter-spacing:.09em;font-size:12px;font-weight:700}
+.reader-remote span{color:#d0e2ef;font-size:15px}
+.reader-remote button{display:block;white-space:normal;font:inherit;font-size:16px;font-weight:600;min-height:48px;min-width:0;width:100%;padding:9px 4px;background:#254357;color:#f2f9ff;border:1px solid #456681;border-radius:12px;margin:0;cursor:pointer;touch-action:manipulation}
+.reader-remote button.reader-primary{background:#a3e2ff;color:#0c2636}
+.reader-remote button:focus{outline:3px solid #f9d879;outline-offset:1px}
+.reader-remote button:disabled{opacity:.55}

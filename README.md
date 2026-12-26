@@ -597,3 +597,18 @@ O texto diário abre as referências bíblicas no próprio leitor. O comentário
 A apostila reconhece referências a capítulos de wcg depois da introdução da seção, como na semana de [21 a 27 de dezembro de 2026](https://wol.jw.org/pt/wol/d/r5/lp-t/202026408). A lição de th exige uma cópia local. Para o estudo de congregação, uma cópia local com capítulo identificado pode substituir uma consulta online indisponível. A autorização de transferência automática permanece inalterada. A disponibilidade depende da edição, do formato e do acesso à fonte.
 
 Validação com Node 22.13+ ou 24 e `node --test tests/family-media.test.mjs`. Inclui duas sessões simuladas e banco SQLite em memória, sem credenciais de produção. Na TV e no celular, ative o compartilhamento nos dois, mude de pergunta, sincronize e reabra a mesma reunião. Verifique também a consulta bíblica, a volta ao leitor e a leitura offline dos capítulos já instalados.
+
+## v2.6.0 — Controle da leitura na TV
+
+Abra o material na TV. No celular, use uma das duas conexões.
+
+- **Temporária** — Na TV, escolha Controle pelo celular → Gerar código. Escaneie o QR Code e toque em Conectar. O painel de leitura aparece na aba Player enquanto o leitor estiver aberto.
+- **Minha casa** — Com os dois aparelhos na mesma biblioteca, marque na TV “Permitir controle pela família” e “Incluir leitura, posição e referências bíblicas”. Salve. No celular, escolha a TV em Minha casa ou toque na barra de reprodução quando ela aparecer. A autorização para controlar a leitura começa desligada e é independente da sincronização de estudos.
+
+Use Anterior e Próximo para navegar por perguntas, trechos ou partes da área selecionada. As perguntas com vários parágrafos avançam em grupo. Use os botões de página para trechos que ocupam mais de uma tela. Toque numa referência para abrir o texto na TV e em Voltar à leitura para fechar a consulta. O controle oferece até 24 referências distintas do trecho atual. Apenas os links bíblicos reconhecidos pelo leitor são selecionáveis.
+
+O áudio usa o player oficial da leitura. Se a TV bloquear o início, pressione Reproduzir nela. Quando não houver marcações por pergunta, escolha Texto completo e depois Ouvir. O acesso ao conteúdo continua dependendo das fontes disponíveis na TV. O controle não instala publicações.
+
+Os comandos são individuais e vinculados à tela atual. A TV descarta comandos desatualizados. O controle recebe o tipo de leitura, números de posição, referências e estado dos botões, sem anotações, corpo de parágrafos ou endereços de mídia. A autorização de Minha casa pode ser revogada desmarcando a opção e salvando. Para desconectar um celular pareado por código, encerre a sessão temporária.
+
+Para validar no aparelho, abra o texto diário sem música tocando, pause e retome o áudio. Abra A Sentinela, avance uma pergunta, consulte um versículo e volte. Feche o leitor e confira o retorno aos controles de mídia.

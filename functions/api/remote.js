@@ -1,3 +1,4 @@
+import {readerCommand,readerState} from "../_shared/reader-control.js";
 // Family Media: short-lived private remote sessions. Only metadata, never media URLs.
 const ALPHABET="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const TTL=4*60*60*1000, PAIR_TTL=10*60*1000;
@@ -7,7 +8,7 @@ function randomHex(n){return Array.from(crypto.getRandomValues(new Uint8Array(n)
 function pairCode(){return Array.from(crypto.getRandomValues(new Uint8Array(12)),x=>ALPHABET[x&31]).join("");}
 async function hash(s){return Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s))),x=>x.toString(16).padStart(2,"0")).join("");}
 function answer(data,status=200){return Response.json(data,{status,headers:{"Cache-Control":"no-store","X-Content-Type-Options":"nosniff","Referrer-Policy":"no-referrer"}});}
-function cleanCommand(c){if(!c||typeof c!=="object")return null;const action=String(c.action||"");if(SIMPLE.has(action))return {action};
+function cleanCommand(c){if(!c||typeof c!=="object")return null;const action=String(c.action||"");if(action==="reader")return readerCommand(c.value);if(SIMPLE.has(action))return {action};
  if(action==="playlist"&&PLAYLISTS.has(c.value))return {action,value:c.value};
  if(action==="seek"&&Number.isFinite(c.value)&&c.value>=0&&c.value<=1)return {action,value:c.value};
  if(action==="volume"&&Number.isFinite(c.value)&&c.value>=0&&c.value<=1)return {action,value:c.value};
@@ -22,7 +23,7 @@ function cleanCommand(c){if(!c||typeof c!=="object")return null;const action=Str
 function cleanState(s){if(!s||typeof s!=="object")return null;const str=x=>typeof x==="string"?x.slice(0,220):"";const num=x=>Number.isFinite(x)?Math.max(0,Math.min(100000,x)):0;
  const short=x=>typeof x==="string"?x.slice(0,120):"", integer=x=>Number.isSafeInteger(x)&&x>=0?x:0;
  const rows=(a,max)=>Array.isArray(a)?a.slice(0,max).filter(r=>r&&Number.isInteger(r.index)&&r.index>=0&&r.index<10000).map(r=>({index:r.index,title:short(r.title),meta:short(r.meta).slice(0,55),compatible:r.compatible===true})):[]; 
- return {programAudio:short(s.programAudio).slice(0,16),programCaption:short(s.programCaption).slice(0,16),programCaptionStatus:short(s.programCaptionStatus).slice(0,24),queueRev:integer(s.queueRev),queueTotal:integer(s.queueTotal),queueStart:integer(s.queueStart),queueCurrent:Number.isInteger(s.queueCurrent)?Math.max(-1,Math.min(10000,s.queueCurrent)):-1,queue:rows(s.queue,20),searchRev:integer(s.searchRev),searchQuery:short(s.searchQuery),searchStatus:short(s.searchStatus),searchResults:rows(s.searchResults,12),queueNotice:short(s.queueNotice),title:str(s.title),next:str(s.next),meta:str(s.meta),status:str(s.status),position:num(s.position),duration:num(s.duration),playing:s.playing===true,loaded:s.loaded===true,program:s.program===true,video:s.video===true,fullscreen:s.fullscreen===true,captions:s.captions===true,volume:Math.min(1,num(s.volume))};}
+ return {reader:readerState(s.reader),programAudio:short(s.programAudio).slice(0,16),programCaption:short(s.programCaption).slice(0,16),programCaptionStatus:short(s.programCaptionStatus).slice(0,24),queueRev:integer(s.queueRev),queueTotal:integer(s.queueTotal),queueStart:integer(s.queueStart),queueCurrent:Number.isInteger(s.queueCurrent)?Math.max(-1,Math.min(10000,s.queueCurrent)):-1,queue:rows(s.queue,20),searchRev:integer(s.searchRev),searchQuery:short(s.searchQuery),searchStatus:short(s.searchStatus),searchResults:rows(s.searchResults,12),queueNotice:short(s.queueNotice),title:str(s.title),next:str(s.next),meta:str(s.meta),status:str(s.status),position:num(s.position),duration:num(s.duration),playing:s.playing===true,loaded:s.loaded===true,program:s.program===true,video:s.video===true,fullscreen:s.fullscreen===true,captions:s.captions===true,volume:Math.min(1,num(s.volume))};}
 function parseState(s){try{return JSON.parse(s);}catch{return {};}}
 export async function onRequestPost({request,env}){
  if(!env.REMOTE_DB)return answer({error:"Controle remoto ainda não configurado. Adicione o binding D1 REMOTE_DB no Cloudflare."},503);
@@ -50,13 +51,14 @@ export async function onRequestPost({request,env}){
  if(a==="tvPoll"){
   let row=await q("SELECT id,remote_hash,state_at,command,command_id,command_at,expires FROM remote_sessions WHERE tv_hash=? AND expires>?",h,now).first();
   if(!row)return answer({error:"Sessão encerrada ou expirada."},401);
-  if(body.state&&now-row.state_at>=2000){const state=cleanState(body.state);if(state){await q("UPDATE remote_sessions SET state=?,state_at=? WHERE id=? AND expires>?",JSON.stringify(state),now,row.id,now).run();}}
+  let stateSaved=false;
+  if(body.state&&now-row.state_at>=750){const state=cleanState(body.state);if(state){await q("UPDATE remote_sessions SET state=?,state_at=? WHERE id=? AND expires>?",JSON.stringify(state),now,row.id,now).run();stateSaved=true;}}
   let command=null;
   if(row.command&&row.command_id){
    const result=await q("UPDATE remote_sessions SET command=NULL,command_id=NULL,command_at=NULL WHERE id=? AND command_id=? AND expires>?",row.id,row.command_id,now).run();
    if(result.meta?.changes===1&&now-row.command_at<20000){try{command=JSON.parse(row.command);}catch{}}
   }
-  return answer({connected:!!row.remote_hash,command,expires:row.expires});
+  return answer({stateSaved,connected:!!row.remote_hash,command,expires:row.expires});
  }
  if(a==="remotePoll"){
   const row=await q("SELECT state,state_at,expires FROM remote_sessions WHERE remote_hash=? AND expires>?",h,now).first();

@@ -290,3 +290,121 @@ test('two app sessions share study actions only after opt-in, independently from
  phone.$('study-share').onclick();
  assert.equal(phone.familySnapshot().study.length,0);
 });
+
+import {readerCommand,readerState} from '../functions/_shared/reader-control.js';
+import {onRequestPost as qrApi} from '../functions/api/remote.js';
+import {onRequestPost as deviceApi} from '../functions/api/family-devices.js';
+
+function readerTV(){
+ const c=client('reader-remote.js'),nodes={},ui=id=>nodes[id]??={hidden:true,textContent:''};
+ let counter=0;
+ Object.assign(c,{
+  $:ui,document:{hidden:false},theater:false,active:null,houseReaderConsent:false,
+  houseToken:()=>String(++counter).padStart(48,'0'),
+  epubBook:{meetingContext:{kind:'watchtower'}},epubIndex:0,epubStudyIndex:0,
+  epubStudy:{groups:[{question:0,first:1,last:2},{question:2,first:3,last:3}]},
+  epubStudyFocused:true,epubDailyMode:()=>false,epubFitActive:()=>true,
+  epubFitIndex:0,epubFitOffsets:[0,100],epubFitPage:i=>c.epubFitIndex=i,
+  epubDailyPending:false,epubBiblePending:false,epubBibleGen:0,epubAudioGen:0,
+  epubChapter:null,epubPrepArea:null,epubAudioRun:null,epubAudioTimer:null,
+  epubAudio:{currentTime:31,pause(){this.paused=true;}},clearInterval,
+  epubStudyGo:i=>{c.epubStudyIndex=i;c.epubFitIndex=0;},
+  epubSpeechNote:()=>{},epubOfficialReadyControls:()=>{},
+  epubOfficialPlay:()=>{c.epubAudioRun.phase='playing';c.epubAudio.paused=false;},
+  epubBibleClose:()=>{ui('epub-bible-dialog').hidden=true;c.epubBibleGen++;c.epubAudioRun=null;}
+ });
+ ui('epub-reader').hidden=ui('epub-meeting-audio').hidden=false;
+ ui('epub-text').children=['João 3:16','João 3:16','Salmos 1:1-2'].map(label=>({
+  querySelectorAll:()=>[{readerRef:label,click(){c.epubBibleRef={label};ui('epub-bible-dialog').hidden=false;}},{textContent:'External link'}]
+ }));
+ vm.runInContext(segment('var readerKey=', '// Local TV remote state;')+
+  segment('function epubPrepNeighbor(', 'function epubNotesAllowed(')+
+  segment('function remoteRun(', 'function resetRemote('),c);
+ return c;
+}
+
+test('TV accepts only current page, current group and local Bible buttons',()=>{
+ const tv=readerTV(),snap=()=>readerState(tv.readerSnapshot());
+ const first=snap(),send=(s,op,index)=>tv.remoteRun(readerCommand({session:s.session,op,index}));
+ assert.deepEqual(first.refs,['João 3:16']);
+ assert.equal(first.last,2);
+ const cmd=readerCommand({session:first.session,op:'next'});
+ tv.remoteRun(cmd,true);assert.equal(tv.epubStudyIndex,0);
+ tv.houseReaderConsent=true;
+ send(first,'pageNext');assert.equal(tv.epubFitIndex,1);
+ send(first,'next');assert.equal(tv.epubStudyIndex,0);
+ tv.remoteRun(readerCommand({session:snap().session,op:'next'}),true);
+ const second=snap();assert.equal(second.position,2);
+ assert.deepEqual(second.refs,['Salmos 1:1-2']);
+ send(second,'verse',4);assert.equal(tv.epubBibleRef,undefined);
+ send(second,'verse',0);assert.equal(snap().verse,'Salmos 1:1-2');
+ send(snap(),'previous');assert.equal(tv.epubStudyIndex,1);
+ send(snap(),'back');assert.equal(snap().position,2);
+ send(second,'previous');assert.equal(tv.epubStudyIndex,1);
+ tv.$('epub-jewels-dialog').hidden=false;assert.equal(snap(),null);
+ tv.$('epub-jewels-dialog').hidden=true;tv.$('epub-reader').hidden=true;assert.equal(snap(),null);
+});
+
+test('official daily audio pause and resume keep the clip and position without a music player',()=>{
+ const tv=readerTV();
+ tv.epubDailyMode=()=>true;tv.epubStudy=null;
+ const run={phase:'playing',kind:'bible',dailyCombined:true,index:2};
+ tv.epubAudioRun=run;
+ const send=op=>tv.readerRun({session:tv.readerSnapshot().session,op});
+ send('pause');assert.equal(run.phase,'ready');assert.equal(tv.epubAudio.paused,true);
+ send('play');assert.equal(run.phase,'playing');assert.equal(tv.epubAudio.currentTime,31);assert.equal(run.index,2);
+ tv.document.hidden=true;send('pause');assert.equal(run.phase,'playing');
+});
+
+test('mobile panel submits only a scoped reference index, ignores stale buttons and works with no playing media',()=>{
+ const c=client('reader-remote.js'),calls=[],box={nodes:[],appendChild(n){this.nodes.push(n);},
+  set textContent(t){this.nodes=[];},querySelectorAll(){return this.nodes.filter(n=>n.tag==='button');}};
+ Object.assign(c,{document:{createElement:tag=>({tag}),hidden:false},houseId:'phone',miniEnabled:()=>true,miniFresh:true,theater:false});
+ vm.runInContext(segment('function houseCan(', 'function houseDeviceRow(')+segment('function miniHasMedia(', 'function miniFamilyChanged('),c);
+ const s=readerState(readerTV().readerSnapshot()),render=blocked=>c.FamilyReaderRemote.render(box,s,(...a)=>calls.push(a),blocked);
+ assert.equal(c.miniVisible({id:'tv',online:true,allowed:true,state:{reader:s}}),true);
+ render(false);
+ const ref=box.nodes.find(b=>b.textContent==='João 3:16');ref.onclick();
+ assert.deepEqual(JSON.parse(JSON.stringify(calls)),[['reader',{session:s.session,op:'verse',index:0}]]);
+ render(true);ref.onclick();assert.equal(calls.length,1);
+ s.session='a'.repeat(48);render(false);ref.onclick();assert.equal(calls.length,1);
+ c.FamilyReaderRemote.render(box,null);assert.equal(box.hidden,true);
+});
+
+test('QR and family endpoints deliver once, reject broadcasts and strip private content',async t=>{
+ const {DatabaseSync}=await import('node:sqlite'),db=new DatabaseSync(':memory:');
+ t.after(()=>db.close());
+ db.exec(`CREATE TABLE remote_sessions(id TEXT PRIMARY KEY,pair_hash TEXT,tv_hash TEXT,remote_hash TEXT,pair_until INTEGER,expires INTEGER,created INTEGER,state TEXT,state_at INTEGER,command TEXT,command_id TEXT,command_at INTEGER);
+ CREATE TABLE family_profiles(key_hash TEXT PRIMARY KEY,revision INTEGER,state TEXT,updated INTEGER);
+ CREATE TABLE family_devices(family_hash TEXT,device_hash TEXT,name TEXT,kind TEXT,allowed INTEGER,state TEXT,seen INTEGER,command TEXT,command_id TEXT,command_at INTEGER,PRIMARY KEY(family_hash,device_hash));`);
+ const env={REMOTE_DB:{batch:rows=>Promise.all(rows.map(r=>r.run())),prepare:sql=>({bind:(...params)=>({
+  first:async()=>db.prepare(sql).get(...params),all:async()=>({results:db.prepare(sql).all(...params)}),
+  run:async()=>({meta:db.prepare(sql).run(...params)})
+ })})}};
+ const send=async(fn,body)=>{
+  const res=await fn({env,request:new Request('https://example.org/api/test',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})});
+  return {status:res.status,...await res.json()};
+ };
+ const reader=readerTV().readerSnapshot(),state={reader:{...reader,notes:'personal',url:'private',text:'article'}};
+ const command={action:'reader',value:{session:reader.session,op:'verse',index:0,url:'https://example.org'}};
+ const tv=await send(qrApi,{action:'create',state}),phone=await send(qrApi,{action:'join',code:tv.code});
+ assert.equal(phone.status,200);assert.deepEqual(phone.state.reader,readerState(reader));
+ const qr=value=>send(qrApi,{action:'command',token:phone.token,command:{action:'reader',value}});
+ assert.equal((await qr({...command.value,index:-1})).status,400);
+ assert.equal((await qr({...command.value,op:'openUrl'})).status,400);
+ assert.equal((await qr(command.value)).status,200);
+ const poll=()=>send(qrApi,{action:'tvPoll',token:tv.token});
+ assert.deepEqual((await poll()).command,readerCommand(command.value));assert.equal((await poll()).command,null);
+ const {key}=await send(familySync,{action:'create',state:{}});
+ const device='c'.repeat(48),receive=()=>send(deviceApi,{action:'poll',name:'TV',kind:'tv',allowed:true,key,device,state});
+ const {id}=await receive();
+ const list=await send(deviceApi,{action:'list',key});
+ assert.deepEqual(list.devices[0].state.reader,readerState(reader));
+ const push=target=>send(deviceApi,{action:'command',key,command,target});
+ assert.equal((await push('all')).status,400);
+ assert.equal((await push(id)).status,200);
+ assert.deepEqual((await receive()).command,readerCommand(command.value));
+ assert.equal((await receive()).command,null);
+ await send(deviceApi,{action:'disable',key,device});
+ assert.equal((await push(id)).status,409);
+});
