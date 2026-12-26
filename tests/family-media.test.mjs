@@ -115,7 +115,28 @@ test('Bible starts independently, official commentary can retry alone without sp
  assert.equal((await reading.next).error,'Teste');
  const retry=a.loadDaily(p,date,'key',true);
  reply(Response.json({kind:'daily-commentary',date:'2026-12-26',first:1,last:1,sourceFormat:'EPUB',clips:[{...clip,paragraph:1}]}));
- assert.equal((await retry).clips[1].stage,'commentary');assert.equal(bibleCalls,1);
+ assert.deepEqual(Array.from((await retry).clips,c=>c.stage),['commentary']);assert.equal(bibleCalls,1);
+});
+test('daily playback requests only Bible and Watchtower recordings, including fallback',async()=>{
+ const c=client('study-audio.js'),a=c.FamilyStudyAudio,requests=[];
+ const plan=a.plan(book,part),date=new Date(2026,11,26);
+ let offline=false;
+ c.fetch=async url=>{
+  requests.push(url);
+  if(url.includes('kind=bible'))return offline?new Response(null,{status:503}):Response.json({kind:'bible',clips:[clip,{...clip,start:4,end:6}]});
+  if(url.startsWith('/api/daily-commentary?'))return Response.json({kind:'daily-commentary',date:'2026-12-26',first:1,last:1,sourceFormat:'MP3',clips:[{...clip,paragraph:1}]});
+  throw Error('Unexpected request');
+ };
+ const reading=await a.loadDaily(plan,date,'key');
+ const sequence=[...reading.clips,...(await reading.next).clips];
+ assert.deepEqual(sequence.map(x=>x.stage),['bible','bible','commentary']);
+ assert.ok(sequence.every(x=>x.url===clip.url));
+ offline=true;
+ const fallback=await a.loadDaily(plan,date,'key');
+ assert.equal(fallback.verseMissing,true);
+ assert.deepEqual(Array.from(fallback.clips,x=>x.stage),['commentary']);
+ assert.equal(requests.length,4);
+ assert.ok(requests.every(url=>url.startsWith('/api/')));
 });
 test('closing the reader prevents stale commentary from starting',async()=>{
  const c=client();let started=0;
@@ -136,15 +157,15 @@ test('offline cached reading opens without a cloud request, even with corrupt re
  vm.runInContext(segment('function worshipDateKey(', 'function worshipWeek(')+segment('function studyToday()', '$("daily-official").onclick='),c);
  await c.epubOpenToday();assert.equal(opened,book);assert.equal(requests,0);
 });
-test('TV: waiting for commentary, optional announcement failure, retry and stale callbacks',async()=>{
+test('TV: verse leads directly to commentary and a failed track can be retried',async()=>{
  const c=client();
  const ui={},notes=[],prepared=[];
- const r={dailyCombined:true,index:0,phase:'playing',clips:[{...clip,stage:'bible'}],nextComment:Promise.resolve({clips:[{stage:'bridge'},{...clip,stage:'commentary'}]})};
+ const r={dailyCombined:true,index:0,phase:'playing',clips:[{...clip,stage:'bible'}],nextComment:Promise.resolve({clips:[{...clip,stage:'commentary'}]})};
  Object.assign(c,{clearInterval,epubAudioTimer:null,epubAudioTimeout:null,epubAudio:{pause(){},currentTime:3},epubSpeechNote(t){notes.push(t);},epubAudioRun:r,document:{hidden:false},epubOfficialPrepare(o){prepared.push(o.clips[o.index].stage);o.phase='loading';},epubAudioPlan:{citation:'w24.07 25 § 1'},epubDailyMode:()=>true,
  epubOfficialStop(){c.epubAudioRun=null;},$:id=>ui[id]??={hidden:true,focus(){}}});
  vm.runInContext(segment('function epubClipName(', 'function epubOfficialPrepare(')+segment('function epubOfficialCheck()', 'function epubOfficialPlay('),c);
  c.epubOfficialCheck();assert.equal(r.phase,'waiting');await Promise.resolve();
- assert.deepEqual(prepared,['bridge']);c.epubOfficialFail('optional');assert.deepEqual(prepared,['bridge','commentary']);
+ assert.deepEqual(prepared,['commentary']);
  c.epubOfficialFail('media');assert.equal(ui['daily-retry-comment'].hidden,false);assert.equal(c.epubAudioRun,null);
 });
 test('TV Back dismisses pairing only once',()=>{
@@ -430,7 +451,7 @@ test('26 Dec 2026: read paragraphs 18 and 19 from the MP3 even without EPUB, ski
  const result=await run();
  assert.equal(calls.length,1);
  assert.match(calls[0],/fileformat=MP3&docid=2024486$/);
- assert.deepEqual(Array.from(result.clips.slice(1),x=>[x.paragraph,x.id,Math.round(x.start*1000),Math.round(x.end*1000)]),
+ assert.deepEqual(Array.from(result.clips,x=>[x.paragraph,x.id,Math.round(x.start*1000),Math.round(x.end*1000)]),
   [[18,27,1016811,1063356],[19,28,1070053,1093258]]);
  markers.pop();
  await assert.rejects(run,/AUDIO_MARKERS/);

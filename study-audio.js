@@ -37,29 +37,20 @@ function limited(promise,ms){
 }
 async function commentary(plan,date,key){
  var clips=await limited(plan.article?load("article",plan.article):autoCommentary(plan,date,key),28000);
- return [{url:"/audio/comment.mp3",start:0,end:1.78,label:"O comentário diz",stage:"bridge"}].concat(
-  clips.map(function(c){return Object.assign({},c,{stage:"commentary"});}));
+ return clips.map(function(c){return Object.assign({},c,{stage:"commentary"});});
 }
 async function loadDaily(plan,date,key,onlyCommentary){
  if(onlyCommentary)return {clips:await commentary(plan,date,key),officialCommentary:true};
  if(!plan||!plan.bible)throw Error("Referência bíblica não identificada.");
- // Resolve the issue while the recorded announcement and verse are playing.
+ // Resolve the issue while the recorded verses play.
  var next=commentary(plan,date,key).then(function(clips){return {clips:clips};},function(e){return {error:e.message};});
- var bibleRequest=limited(load("bible",plan.bible),12000).catch(function(){return null;});
- var intro=[];
- try{var r=await limited(fetch("/audio/study-voice.json?v=1",{cache:"no-cache"}),3000);if(!r.ok)throw Error("Banco de voz indisponível");var bank=await limited(r.json(),2000);if(bank.version!==1||bank.url!=="/audio/study-voice.mp3"||!bank.cues)throw Error("Banco inválido");var ref=plan.bible,keys=[];
- if(date instanceof Date&&!isNaN(date.getTime()))keys.push("weekday-"+date.getDay(),date.getDate()===1?"first-day":"number-"+date.getDate(),"of","month-"+(date.getMonth()+1));
- keys.push("book-"+ref.book,"chapter","number-"+ref.chapter,ref.first===ref.last?"verse":"verses","number-"+ref.first);if(ref.first!==ref.last)keys.push("to","number-"+ref.last);
- function cue(k,stage){var c=bank.cues[k];if(!c||!Number.isFinite(c.start)||!Number.isFinite(c.end)||c.start<0||c.end<=c.start||c.end>1800||c.end-c.start>12)throw Error("Marcador de voz inválido");return {url:bank.url+"?v=1",start:c.start,end:c.end,label:k,stage:stage};}
- intro=keys.map(function(k){return cue(k,"intro");});
- }catch(e){intro=[];}
- var bible=await bibleRequest;
+ var bible=await limited(load("bible",plan.bible),12000).catch(function(){return null;});
  if(!bible){
   var result=await next;
   if(!result.clips)throw Error(result.error||"Áudio oficial indisponível.");
   return {clips:result.clips,officialCommentary:true,verseMissing:true};
  }
- return {clips:intro.concat(bible.map(function(c){return Object.assign({},c,{stage:"bible"});})),next:next};
+ return {clips:bible.map(function(c){return Object.assign({},c,{stage:"bible"});}),next:next};
 }
 function references(text){
  var source=String(text||""),out=[],rx=new RegExp("(^|[^a-zÀ-ÿ0-9])("+names.reduce(function(a,n){return a.concat(n.split("|"));},[]).sort(function(a,b){return b.length-a.length;}).map(function(a){return a.replace(/[.*+?^$(){}|[\]\\]/g,"\\$&");}).join("|")+")\\.?\\s+(\\d{1,3})\\s*:\\s*(\\d{1,3})(?:\\s*([-–—,])\\s*(\\d{1,3}))?(?!\\d)(?!\\s*[-–—,:]\\s*\\d)","gi"),m;

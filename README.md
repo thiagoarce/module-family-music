@@ -618,3 +618,7 @@ Para validar no aparelho, abra o texto diário sem música tocando, pause e reto
 O catálogo de julho de 2024 devolveu HTTP 404 para o EPUB, embora o MP3 estivesse disponível. Para as citações conferidas de 25/12/2026 a 01/01/2027, o servidor consulta diretamente o catálogo MP3 e exige marcadores únicos do artigo indicado. Em 26/12, a referência w24.07 25 §§ 18–19 corresponde ao artigo 2024486, IDs 27 e 28. A pergunta entre eles tem outro marcador e fica fora da leitura.
 
 Para citações sem associação prévia, se a edição não estiver disponível em EPUB, o leitor consulta o índice da edição de estudo em português no jw.org. Verifica a página, a numeração, a correspondência textual e os marcadores. Continua recusando associações ambíguas. O serviço permanece restrito à biblioteca autorizada e ao dia atual em Brasília. Não armazena o artigo ou o áudio.
+
+## v2.6.2 — Leitura direta do texto diário
+
+**Ouvir texto e comentário** começa na gravação bíblica e passa direto aos parágrafos de A Sentinela. A data e a referência continuam na tela. A leitura dispensa o banco de voz e a frase de ligação. **Tentar só o comentário** começa no primeiro trecho da revista.
