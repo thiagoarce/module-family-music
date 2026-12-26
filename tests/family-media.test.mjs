@@ -408,3 +408,61 @@ test('QR and family endpoints deliver once, reject broadcasts and strip private 
  await send(deviceApi,{action:'disable',key,device});
  assert.equal((await push(id)).status,409);
 });
+
+test('26 Dec 2026: read paragraphs 18 and 19 from the MP3 even without EPUB, skipping the question',async t=>{
+ t.mock.method(Date,'now',()=>Date.parse('2026-12-26T12:00:00Z'));
+ const env={STUDY_CLOUD_AUTHORIZED:'true',REMOTE_DB:{prepare:()=>({bind:()=>({first:async()=>({ok:1})})})}};
+ const doc=2024486,markers=[
+  {mepsParagraphId:27,startTime:'00:16:56.811',duration:'00:00:46.545'},
+  {mepsParagraphId:77,startTime:'00:17:43.357',duration:'00:00:06.695'},
+  {mepsParagraphId:28,startTime:'00:17:50.053',duration:'00:00:23.205'}
+ ];
+ const track={file:{url:clip.url},docid:doc,duration:1245.490667,markers:{documentId:doc,markers}};
+ const calls=[];
+ t.mock.method(globalThis,'fetch',async url=>{
+  calls.push(url);
+  return Response.json({pub:'w',issue:'202407',files:{T:{MP3:[track]}}});
+ });
+ const c=client('study-audio.js'),reader=c.FamilyStudyAudio;
+ const plan=reader.plan(book,{...part,blocks:part.blocks.slice(0,2).concat({text:sample+' w24.07 25 §§ 18-19'})});
+ c.fetch=async (url,options)=>resolve({request:new Request('https://example.org'+url,options),env});
+ const run=()=>reader.loadDaily(plan,new Date(2026,11,26),'a'.repeat(48),true);
+ const result=await run();
+ assert.equal(calls.length,1);
+ assert.match(calls[0],/fileformat=MP3&docid=2024486$/);
+ assert.deepEqual(Array.from(result.clips.slice(1),x=>[x.paragraph,x.id,Math.round(x.start*1000),Math.round(x.end*1000)]),
+  [[18,27,1016811,1063356],[19,28,1070053,1093258]]);
+ markers.pop();
+ await assert.rejects(run,/AUDIO_MARKERS/);
+});
+
+test('absent EPUB: match a unique official issue, page and text before trusting the MP3',async t=>{
+ t.mock.method(Date,'now',()=>Date.parse('2026-12-28T12:00:00Z'));
+ const env={STUDY_CLOUD_AUTHORIZED:'true',REMOTE_DB:{prepare:()=>({bind:()=>({first:async()=>({ok:1})})})}};
+ const folder='/pt/biblioteca/revistas/sentinela-estudo-julho-2024/';
+ const docs=[2024486],requests=[];
+ let page=25;
+ t.mock.method(globalThis,'fetch',async url=>{
+  requests.push(url);
+  if(url.includes('fileformat=EPUB'))return new Response('',{status:404});
+  if(url==='https://www.jw.org'+folder)return new Response(docs.map(id=>
+   '<div class="synopsis pub-w iss-202407 docId-'+id+' docClass-40"><div class="syn-img"><a href="'+folder+'item-'+id+'/" data-page-id="mid'+id+'"></a></div></div>'
+  ).join(''));
+  if(url.includes('/item-')){
+   const id=url.match(/item-(\d+)/)[1];
+   return new Response('<article class="docId-'+id+' iss-202407 pub-w ml-T"><span class="pageNum" data-no="'+page+'"></span>'+
+    '<p data-pid="7"><span class="parNum" data-pnum="1"></span>'+sample+'</p>'+
+    '<p data-pid="8"><span class="parNum" data-pnum="2"></span>'+second+'</p></article>');
+  }
+  return Response.json({pub:'w',issue:'202407',files:{T:{MP3:[{file:{url:clip.url},docid:2024486,duration:12,markers:{documentId:2024486,markers:
+    [7,8].map((id,i)=>({mepsParagraphId:id,startTime:'00:00:0'+i*4,duration:'00:00:03'}))}}]}}});
+ });
+ const run=async()=>resolve({env,request:new Request('https://example.org/api/daily-commentary?date=2026-12-28&citation='+encodeURIComponent('w24.07 25 §§ 1-2'),
+  {method:'POST',headers:{Authorization:'Bearer '+'a'.repeat(48)},body:sample+' '+second})});
+ const d=await (await run()).json();
+ assert.equal(d.sourceFormat,'HTML');assert.equal(d.doc,2024486);
+ assert.deepEqual(d.clips.map(x=>x.id),[7,8]);
+ page=26;assert.equal((await run()).status,422);
+ page=25;docs.push(2024487);assert.equal((await run()).status,422);
+ assert.equal(requests.filter(url=>url.includes('fileformat=MP3')).length,1);
+});

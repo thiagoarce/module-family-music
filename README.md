@@ -612,3 +612,9 @@ O áudio usa o player oficial da leitura. Se a TV bloquear o início, pressione 
 Os comandos são individuais e vinculados à tela atual. A TV descarta comandos desatualizados. O controle recebe o tipo de leitura, números de posição, referências e estado dos botões, sem anotações, corpo de parágrafos ou endereços de mídia. A autorização de Minha casa pode ser revogada desmarcando a opção e salvando. Para desconectar um celular pareado por código, encerre a sessão temporária.
 
 Para validar no aparelho, abra o texto diário sem música tocando, pause e retome o áudio. Abra A Sentinela, avance uma pergunta, consulte um versículo e volte. Feche o leitor e confira o retorno aos controles de mídia.
+
+## v2.6.1 — Comentário diário sem dependência de EPUB
+
+O catálogo de julho de 2024 devolveu HTTP 404 para o EPUB, embora o MP3 estivesse disponível. Para as citações conferidas de 25/12/2026 a 01/01/2027, o servidor consulta diretamente o catálogo MP3 e exige marcadores únicos do artigo indicado. Em 26/12, a referência w24.07 25 §§ 18–19 corresponde ao artigo 2024486, IDs 27 e 28. A pergunta entre eles tem outro marcador e fica fora da leitura.
+
+Para citações sem associação prévia, se a edição não estiver disponível em EPUB, o leitor consulta o índice da edição de estudo em português no jw.org. Verifica a página, a numeração, a correspondência textual e os marcadores. Continua recusando associações ambíguas. O serviço permanece restrito à biblioteca autorizada e ao dia atual em Brasília. Não armazena o artigo ou o áudio.
