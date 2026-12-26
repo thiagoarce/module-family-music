@@ -120,7 +120,7 @@ test('Bible starts independently, official commentary can retry alone without sp
 test('closing the reader prevents stale commentary from starting',async()=>{
  const c=client();let started=0;
  const r={nextComment:Promise.resolve({clips:[clip]})};
- Object.assign(c,{clearInterval,epubAudioTimer:null,epubAudioTimeout:null,epubAudio:{pause(){}},epubSpeechNote(){},epubAudioRun:r,document:{hidden:false},epubOfficialPrepare(){started++;}});
+ Object.assign(c,{clearInterval,epubAudioTimer:null,epubAudioTimeout:null,epubAudio:{pause(){}},epubSpeechNote(){},epubAudioRun:r,epubAudioPlan:null,document:{hidden:false},epubOfficialPrepare(){started++;}});
  vm.runInContext(segment('function continueDaily(r)', 'function epubOfficialFail('),c);
  c.continueDaily(r);c.epubAudioRun=null;await r.nextComment;assert.equal(started,0);
  c.epubAudioRun=r;c.continueDaily(r);await Promise.resolve();assert.equal(started,1);
@@ -158,4 +158,135 @@ test('TV Back dismisses pairing only once',()=>{
   for(const fn of handlers)if(!done)fn({keyCode,preventDefault(){},stopImmediatePropagation(){done=true;}});
  }
  assert.equal(dismiss,3);assert.equal(home,0);
+});
+
+import {onRequestPost as familySync} from '../functions/api/family-sync.js';
+import {watchtowerByDate,meetingSync} from '../functions/_shared/meeting-sync.js';
+
+test('study sync preserves private fields and old clients cannot erase shared progress',async t=>{
+ const {DatabaseSync}=await import('node:sqlite');
+ const db=new DatabaseSync(':memory:');
+ t.after(()=>db.close());
+ db.exec('CREATE TABLE family_profiles(key_hash TEXT PRIMARY KEY,revision INTEGER,state TEXT,updated INTEGER)');
+ const env={REMOTE_DB:{prepare:sql=>({bind:(...params)=>({
+  first:async()=>db.prepare(sql).get(...params),run:async()=>db.prepare(sql).run(...params)
+ })})}};
+ const send=async body=>{
+  const r=await familySync({env,request:new Request('https://example.org/api/family-sync',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})});
+  return {status:r.status,...await r.json()};
+ };
+ const create=await send({action:'create',state:{}});
+ assert.equal(create.status,200);
+ const key=create.key,now=Date.now();
+ const row={key:'point:2026-W52:watchtower',value:11,updated:now};
+ const marks={study:[{...row,notes:'never transmit',verseText:'ignore'}, {key:'secret',value:1,updated:now},{key:'week:2026-W99:midweek',value:1,updated:now}]};
+ const saved=await send({action:'write',revision:1,shareStudy:true,state:marks,key});
+ assert.deepEqual(saved.state.study,[row]);
+ const oldRead=await send({action:'read',key});assert.equal(oldRead.state.study,undefined);
+ const legacy=await send({action:'write',revision:2,state:{favorites:['jw:test|pt-BR']},key});
+ assert.equal(legacy.status,200);
+ const recent=await send({action:'read',shareStudy:true,key});
+ assert.deepEqual(recent.state.study,[row]);assert.deepEqual(recent.state.favorites,['jw:test|pt-BR']);
+ const conflict=await send({action:'write',revision:2,state:{study:[]},shareStudy:true,key});
+ assert.equal(conflict.status,409);assert.deepEqual(conflict.state.study,[row]);
+ assert.equal((await send({action:'read',key:'0'.repeat(48),shareStudy:true})).status,404);
+});
+test('two devices can undo a completion, resume by part and merge simultaneous changes deterministically',()=>{
+ const c=client('family-sync-core.js'),core=c.FamilySyncCore;
+ const key='week:2026-W53:midweek',base={study:[{key,value:1,updated:5}]};
+ const a={study:[{key,value:0,updated:10},{key:'point:2026-W53:midweek',value:8,updated:11}]};
+ const b={study:[...base.study,{key:'day:2026-12-28',value:1,updated:8}]};
+ const merged=core.merge(base,a,b);
+ assert.equal(merged.study.length,3);
+ assert.equal(merged.study.find(r=>r.key===key).value,0);
+ assert.ok(core.equal(merged,core.merge(base,b,a)));
+ assert.ok(core.equal(core.merge(base,merged,b),merged));
+ assert.equal(core.restore('midweek',[{label:'Abertura'},{label:'8. Título'}],8),1);
+ assert.equal(core.restore('watchtower',[{first:1},{first:3},{first:6}],6),2);
+ assert.equal(core.restore('watchtower',[{first:2},{first:2}],2),-1);
+ assert.equal(core.restore('midweek',[{label:'3. Título'}],1),-1);
+ assert.equal(core.sorted({}).study.length,0);
+});
+test('only the selected workbook part opens a unique local chapter or lesson',()=>{
+ const c=client('congregation-study.js'),s=c.FamilyCongregationStudy;
+ const reference=text=>s.reference([{text}],'wcg');
+ assert.equal(reference('wcg introdução da seção 2, linha do tempo e cap. 22'),22);
+ assert.equal(reference('wcg cap. 22 e 23'),null);
+ assert.equal(reference('cap. 22'),null);
+ assert.equal(s.reference([{text:'(4 min) (th lição 2)'}],'th'),2);
+ const make=(pub,title)=>({name:pub+'_T.epub',sections:[{title,blocks:[{text:title},{text:'Título'},{text:'Exemplo'}]}]});
+ const chapter=make('wcg','CAPÍTULO 22'),lesson=make('th','LIÇÃO 2');
+ assert.equal(s.local([chapter,lesson],'wcg',22,'2026-W52').meetingContext.kind,'congregation');
+ assert.equal(s.local([chapter,lesson],'th',2,'2026-W52').meetingContext.kind,'lesson');
+ assert.equal(s.local([chapter,chapter],'wcg',22,'2026-W52'),null);
+ assert.equal(s.local([chapter],'wcg',2,'2026-W52'),null);
+});
+test('publication code can appear on the section introduction, before the chapter link',()=>{
+ const c=client();
+ vm.runInContext(read('functions/api/congregation-study.js').split('export async function onRequestPost')[0],c);
+ const link=(id,text)=>'<a href="/pt/wol/pc/r5/lp-t/202026408/'+id+'/0">'+text+'</a>';
+ const header='<h3>8. Estudo bíblico de congregação</h3>';
+ const section=header+link(9,'wcg introdução da seção 2,')+link(10,'linha do tempo')+' e '+link(11,'cap. 22');
+ assert.equal(c.weeklyCitation(section).chapter,22);
+ assert.equal(c.weeklyCitation(section+link(12,'cap. 23')),null);
+ assert.equal(c.weeklyCitation(header+link(11,'cap. 22')),null);
+ assert.equal(c.workbookPath('<a href="/pt/wol/d/r5/lp-t/202026408">Apostila Vida e Ministério</a>'),'/pt/wol/d/r5/lp-t/202026408');
+});
+test('A Sentinela: reject ambiguous dates, recover full audio when WOL is unavailable',async t=>{
+ const doc=2026604,now=Date.parse('2026-12-26T12:00:00Z');
+ let duplicate=false;
+ t.mock.method(globalThis,'fetch',async url=>{
+  if(url.startsWith('https://wol.'))return new Response(null,{status:403});
+  if(url.includes('fileformat=MP3'))return Response.json({files:{T:{MP3:[{file:{url:clip.url},docid:doc,duration:34}]}}});
+  const row={title:'21-27 de dezembro: Artigo teste',docid:doc,file:{url:'https://test.jw-cdn.org/w_T_202610_04.rtf'}};
+  return Response.json({files:{T:{RTF:url.includes('issue=202610')?(duplicate?[row,row]:[row]):[]}}});
+ });
+ assert.equal((await watchtowerByDate(now)).doc,doc);
+ duplicate=true;assert.equal(await watchtowerByDate(now),null);
+ const sync=await meetingSync(doc);
+ assert.equal(sync.audio.track.id,doc);
+ assert.equal(sync.audio.track.end,34);assert.equal(sync.audio.groups.length,0);
+});
+test('date and range discovery across years works with prior-year local issues',()=>{
+ const c=client('meeting-material.js','study-audio.js');
+ vm.runInContext(segment('function worshipWeek(', 'function worshipFormat(')+segment('function workbookReading(', 'function epubPrepSetup('),c);
+ const w=c.worshipWeek(new Date(2027,0,4),0);
+ const book={meetingImport:true,name:'w_T_202611.epub',title:'A Sentinela',sections:[{title:'4-10 de janeiro',blocks:[{text:'Exemplo'}]}]};
+ assert.equal(c.FamilyMeetingMaterial.find([book],w,'watchtower').index,0);
+ const section={title:'4-10 de janeiro',blocks:[{text:'EZEQUIEL 7–8'}]};
+ assert.equal(c.workbookReading(null,section).last,8);
+});
+test('two app sessions share study actions only after opt-in, independently from the transcript panel',()=>{
+ const makeClient=()=>{
+  const c=client('family-sync-core.js'),ui={},storage=new Map();
+  Object.assign(c,{
+   $:id=>ui[id]??={setAttribute(){}},confirm:()=>true,clearTimeout(){},setTimeout(){return 1;},
+   document:{hidden:false},activeView:'settings',prefs:{favorites:[],playlists:[]},watchHistory:{},
+   localStorage:{setItem:(k,v)=>storage.set(k,v),getItem:k=>storage.get(k)||null},
+   worshipStorage:'marks',worshipRecords:{},studyRows:[{text:'transcript'}],
+   save(){},persistHistory(){},updateFavorite(){},updateWatchButton(){},houseFamilyChanged(){},
+   studyToday:()=>new Date(2026,11,26),worshipDateKey:()=> '2026-12-26',worshipWeek:()=>({key:'2026-W52'})
+  });
+  vm.runInContext(segment('function worshipRead()', 'var worshipHistoryOffset=')+segment('var shareStudy=false','function linkFamily('),c);
+  c.familyKey='a'.repeat(48);c.familyReady=true;
+  c.familyApi=(b,cb)=>{
+   if(b.action==='write'){state=b.state;revision++;}
+   cb(200,{revision,state:{...state,study:c.shareStudy?state.study:[]}});
+  };
+  return c;
+ };
+ let state={favorites:[],playlists:[],history:[],study:[]},revision=1;
+ const tv=makeClient(),phone=makeClient();
+ tv.worshipWrite('day:2026-12-26',true);
+ assert.equal(tv.familySnapshot().study.length,0);
+ tv.$('study-share').onclick();
+ tv.studyChange('point:2026-W52:midweek',8);tv.familySync();
+ phone.$('study-share').onclick();
+ assert.equal(phone.studyPoint('midweek','2026-W52'),8);
+ assert.equal(phone.worshipRecords['day:2026-12-26'],true);
+ assert.equal(phone.studyRows[0].text,'transcript');
+ phone.worshipWrite('week:2026-W52:watchtower',true);phone.familySync();tv.familySync();
+ assert.equal(tv.worshipRecords['week:2026-W52:watchtower'],true);
+ phone.$('study-share').onclick();
+ assert.equal(phone.familySnapshot().study.length,0);
 });

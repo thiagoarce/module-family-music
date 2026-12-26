@@ -19,5 +19,5 @@ export async function onRequestPost({request,env}){
   "2026-12-26":{"24:07:25:18:19":2024486},
   "2026-12-27":{"24:05:29:10:11":2024401}
  },docKnown=known[date]?.[key]||0;
- try{const result=await resolveDailyEpub({issue,doc:docKnown,first:a,last:b,sample,signal:ctrl.signal});return reply({kind:"daily-commentary",date,doc:result.doc,first:a,last:b,clips:result.clips,sourceFormat:"EPUB",parserVersion:3});}catch(e){return reply({error:"Gravação do comentário ainda não confirmada no catálogo oficial.",stage,code:String(e.message||"EPUB_ERROR").slice(0,80),doc:docKnown||null},422);}finally{clearTimeout(timer);}
+ try{const result=await resolveDailyEpub({issue,doc:docKnown,first:a,last:b,sample,signal:ctrl.signal});return reply({kind:"daily-commentary",date,doc:result.doc,first:a,last:b,clips:result.clips,images:result.images,sourceFormat:"EPUB",parserVersion:3});}catch(e){return reply({error:"Gravação do comentário ainda não confirmada no catálogo oficial.",stage,code:String(e.message||"EPUB_ERROR").slice(0,80),doc:docKnown||null},422);}finally{clearTimeout(timer);}
 }

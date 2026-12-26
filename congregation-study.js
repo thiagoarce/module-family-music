@@ -15,5 +15,32 @@ async function load(week,key){var r=await fetch("/api/congregation-study?week="+
  var p=plan(d.blocks);if(!p.groups.length)throw Error("Estrutura não reconhecida.");var photos=(Array.isArray(d.images)?d.images:[]).filter(function(x){return x&&image(x.url)&&Number.isInteger(x.block)&&x.block>=0&&x.block<d.blocks.length;}).map(function(x){var i=p.groups.findIndex(function(g){return x.block>=g.question&&x.block<g.end;});return {url:x.url,label:"Imagem",paragraph:i+1,last:i+1};}).filter(function(x){return x.paragraph>0;});
  var audio=d.audio&&root.FamilyStudyAudio.validClip(d.audio,3600)&&d.audio.start===0?d.audio:null;
  return {id:"congregation-"+week+"-"+d.doc,title:d.title,year:0,sections:[{title:d.title,blocks:d.blocks.map(function(b){return {kind:b.kind,text:b.text,links:(Array.isArray(b.links)?b.links:[]).filter(function(l){return l&&source(l.url)&&typeof l.label==="string";}).slice(0,10)};})}],meetingContext:{week:week,kind:"congregation",source:{doc:d.doc,title:d.title,url:d.source},sync:{doc:d.doc,images:photos},chapterAudio:audio},position:0,scroll:0};}
- root.FamilyCongregationStudy={plan:plan,load:load,safeSource:source};
+ // Recognize a reference only inside its own numbered workbook part.
+ function reference(blocks,pub){
+  var text=norm(blocks.map(function(b){return b.text;}).join(" ")).replace(/[\u200b-\u200f\u2060\ufeff]/g,"").replace(/\s+/g," ");
+  var matches=pub==="th"?Array.from(text.matchAll(/\bth\s+licao\s+(\d{1,3})\b/g)):Array.from(text.matchAll(/\bwcg\s+(?:introducao da secao\s+\d+[,\s]*(?:linha do tempo\s+)?(?:e\s+)?)?cap(?:itulo|\.)?\s*(\d{1,3})\b/g));
+  if(matches.length!==1||/\b(?:caps|capitulos)\b|\bcap(?:itulo|\.)?\s*\d+\s*(?:[-–—,]|e)\s*(?:cap\.?\s*)?\d+/.test(text))return null;
+  return +matches[0][1]||null;
+ }
+ function local(books,pub,number,week){
+  if(!number||!["th","wcg"].includes(pub))return null;
+  var hits=[];
+  (books||[]).forEach(function(book){
+   if(!book||String(book.name||"").toLowerCase()!==pub+"_t.epub"||!Array.isArray(book.sections))return;
+   book.sections.forEach(function(section){
+    if(!section||!Array.isArray(section.blocks)||section.blocks.length<3)return;
+    var headings=section.blocks.slice(0,5).map(function(b){return norm(b.text);});
+    var found=headings.some(function(t){
+     var m=(pub==="th"?/^licao\s+(\d{1,3})(?:$|[ .:\-–—])/:/^capitulo\s+(\d{1,3})(?:$|[ .:\-–—])/).exec(t);
+     return m&&+m[1]===number;
+    });
+    if(found)hits.push(section);
+   });
+  });
+  if(hits.length!==1)return null;
+  var section=hits[0],title=(pub==="th"?"Lição ":"Capítulo ")+number;
+  return {id:"local-"+week+"-"+pub+"-"+number,title:title+" · Neste aparelho",year:0,sections:[section],
+   meetingContext:{week:week,kind:pub==="th"?"lesson":"congregation",source:null,local:true},position:0,scroll:0};
+ }
+ root.FamilyCongregationStudy={reference:reference,local:local,plan:plan,load:load,safeSource:source};
 })(window);
