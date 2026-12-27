@@ -639,3 +639,19 @@ test('Explorar requires matching recording length and a known paragraph',()=>{
  for(const end of [80,undefined,NaN])assert.equal(c.match(22,blocks,{...track,end},mapping).length,0);
  assert.equal(c.match(23,blocks,track,mapping).length,0);
 });
+
+test('Guided Watchtower remote follows the displayed paragraph inside a shared question',()=>{
+ const tv=readerTV(),ui=tv.$;
+ ui('explore-panel').hidden=false;
+ ui('explore-play').hidden=false;
+ ui('explore-refs').children=[{readerRef:'Daniel 2:18'}];
+ tv.exploreReader={current:()=>({number:2,position:2,total:3})};
+ const actions=[];
+ for(const control of ['prev','next','full','play'])ui('explore-'+control).click=()=>actions.push(control);
+ const state=readerState(tv.readerSnapshot());
+ assert.equal(state.first,2);
+ assert.equal(state.last,2);
+ assert.deepEqual(state.refs,['Daniel 2:18']);
+ for(const op of ['previous','next','full','play'])tv.readerRun({session:state.session,op});
+ assert.deepEqual(actions,['prev','next','full','play']);
+});
