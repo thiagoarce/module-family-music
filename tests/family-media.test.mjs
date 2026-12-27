@@ -660,3 +660,23 @@ test('Guided Watchtower remote follows the displayed paragraph inside a shared q
  for(const op of ['previous','next','full','play'])tv.readerRun({session:state.session,op});
  assert.deepEqual(actions,['prev','next','full','play']);
 });
+
+test('Inline study works with the separate reader closed and keeps phone commands scoped',()=>{
+ const tv=readerTV(),ui=tv.$,commands=[];
+ tv.inlineStudy={};tv.epubBook=null;tv.epubStudy=null;
+ ui('epub-reader').hidden=true;
+ ui('explore-panel').hidden=false;
+ ui('explore-play').hidden=false;
+ ui('explore-refs').children=[];
+ tv.exploreReader={current:()=>({number:6,position:6,total:20})};
+ ui('explore-next').click=()=>commands.push('next');
+ ui('explore-play').click=()=>commands.push('play');
+ const state=readerState(tv.readerSnapshot());
+ assert.equal(state.first,6);
+ assert.equal(state.total,20);
+ assert.ok(!state.ops.includes('full'));
+ for(const op of ['next','play'])tv.readerRun({session:state.session,op});
+ assert.deepEqual(commands,['next','play']);
+ tv.inlineStudy=null;
+ assert.equal(tv.readerSnapshot(),null);
+});

@@ -83,6 +83,17 @@ function create(actions){
   var btn=document.createElement("button");btn.className="nav-button";btn.textContent=caption+ref.label;btn.readerRef=ref.label;
   btn.onclick=function(){actions.bible(ref,btn);};id("explore-refs").appendChild(btn);
  }
+ function fit(){
+  var text=id("explore-text");
+  text.style.fontSize="";
+  if(panel.hidden||!id("prep-stage").contains(panel)||innerWidth<=760)return;
+  var size=parseFloat(getComputedStyle(text).fontSize),min=Math.max(18,Math.floor(size*.84));
+  while(text.scrollHeight>text.clientHeight+1&&size>min){
+   size=Math.max(min,size-1);text.style.fontSize=size+"px";
+  }
+  text.classList.toggle("more-below",text.scrollHeight>text.clientHeight+1);
+ }
+ window.addEventListener("resize",function(){if(!panel.hidden)fit();});
  function draw(){
   var item=entries[pos],guide=item.guide;
   id("explore-title").textContent=watch?item.title:item.label;
@@ -91,6 +102,7 @@ function create(actions){
   id("explore-question").textContent=item.question;
   id("explore-images").textContent="";
   photos();
+  if(id("prep-stage").contains(panel))actions.highlight(item.number);
   id("explore-body").textContent=FamilyDailyReader.format(item.text);
   id("explore-text").scrollTop=0;
   panel.querySelector(".explore-side").scrollTop=0;
@@ -103,12 +115,13 @@ function create(actions){
   id("explore-play").hidden=!item.clip;
   id("explore-status").textContent=item.clip?"":"Sem marcação individual confirmada para este trecho.";
   id("explore-count").textContent=(pos+1)+" / "+entries.length;
+  requestAnimationFrame(fit);
   id("explore-prev").disabled=pos===0;id("explore-next").disabled=pos===entries.length-1;
  }
  function move(step){
   if(!entries[pos+step])return;
   actions.stop();pos+=step;actions.go(entries[pos].group);draw();
-  if(document.activeElement.disabled||!panel.contains(document.activeElement))id("explore-text").focus();
+  if(document.activeElement.disabled||document.activeElement===id("explore-play")&&id("explore-play").hidden||!panel.contains(document.activeElement)&&!id("prep-stage").contains(panel))id("explore-text").focus();
  }
  id("explore-jump").onchange=function(){move(Number(this.value)-pos);};
  id("explore-full").onclick=function(){lastStudy=context;lastParagraph=entries[pos].number;close(false);actions.full();};
@@ -162,7 +175,7 @@ function create(actions){
    }).catch(function(){});
   }
   returnTo=open;panel.hidden=false;draw();
-  (entries[pos].clip?id("explore-play"):id("explore-text")).focus();
+  if(!session.inline)(entries[pos].clip?id("explore-play"):id("explore-text")).focus();
  };
  id("explore-prev").onclick=function(){move(-1);};
  id("explore-next").onclick=function(){move(1);};
@@ -171,6 +184,23 @@ function create(actions){
  document.addEventListener("keydown",function(e){
   if(panel.hidden||!id("epub-photo").hidden||!id("epub-bible-dialog").hidden||!id("epub-research-dialog").hidden)return;
   var k=e.keyCode;
+  if(id("prep-stage").contains(panel)){
+   if(!panel.contains(e.target)||!id("prep-screen").hidden)return;
+   if([27,461,10009].indexOf(k)>=0){e.preventDefault();e.stopImmediatePropagation();id("prep-watchtower").focus();return;}
+   if(k===38&&e.target===id("explore-play")){
+    e.preventDefault();e.stopImmediatePropagation();id("explore-text").focus();return;
+   }
+   if(k===40&&(e.target===id("explore-play")||e.target===id("explore-text")&&e.target.scrollTop+e.target.clientHeight>=e.target.scrollHeight-1)){
+    e.preventDefault();e.stopImmediatePropagation();
+    (panel.querySelector("#explore-refs button,#explore-images button")||panel.querySelector(".explore-side")).focus();return;
+   }
+   if((e.target===id("explore-play")||e.target===id("explore-text"))&&(k===37||k===39)){
+    e.preventDefault();e.stopImmediatePropagation();move(k===37?-1:1);return;
+   }
+   if(k===13&&e.target===id("explore-text")&&!id("explore-play").hidden){
+    e.preventDefault();e.stopImmediatePropagation();id("explore-play").click();return;
+   }
+  }
   if((k===38||k===40)&&(e.target===id("explore-text")||e.target.classList&&e.target.classList.contains("explore-side"))){
    var box=e.target,limit=box.scrollHeight-box.clientHeight;
    if(k===38?box.scrollTop>1:box.scrollTop<limit-1){
@@ -182,7 +212,13 @@ function create(actions){
    e.preventDefault();e.stopImmediatePropagation();move(k===37?-1:1);
   }
  },true);
- return {close:close,start:start,current:current,photos:photos,refresh:refresh};
+ function jump(number){
+  var i=entries.findIndex(function(entry){return entry.number===number;});
+  if(i<0)return false;
+  if(i!==pos)move(i-pos);
+  return true;
+ }
+ return {close:close,start:start,current:current,photos:photos,refresh:refresh,jump:jump};
 }
 root.FamilyExplore={create:create,explore:explore};
 })(window);

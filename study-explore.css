@@ -18,3 +18,35 @@
 #explore-images img{display:block;width:100%;max-height:24vh;object-fit:contain;margin-bottom:6px}
 #epub-reader #epub-photo{z-index:9}
 @media(max-width:760px){#explore-title{flex-basis:100%;min-width:0;font-size:20px}#explore-panel{padding:12px;gap:10px}#explore-text{padding:10px}#explore-count{display:none}}
+/* Weekly study stays in the preparation workspace. */
+@media(min-width:761px){
+ #worship-meetings-card[data-meeting=watchtower] .prep-work{grid-template-columns:minmax(180px,17fr) minmax(0,83fr);gap:1.2vw}
+ #worship-meetings-card[data-meeting=watchtower] #prep-list{max-height:61vh}
+ #worship-meetings-card[data-meeting=watchtower] #prep-list button{padding:10px;gap:8px}
+ #worship-meetings-card[data-meeting=watchtower] #prep-list svg,#worship-meetings-card[data-meeting=watchtower] #prep-list span:last-child{display:none}
+}
+#prep-stage #explore-panel{position:relative;inset:auto;z-index:auto;width:100%;height:61vh;padding:1.1vw;gap:1vh;border-radius:19px;min-width:0;box-sizing:border-box}
+#prep-stage #explore-panel>.explore-bar:first-child{display:none}
+#prep-stage .explore-content{gap:1.2vw;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr)}
+#prep-stage #explore-text{font-size:clamp(20px,1.65vw,40px);padding:8px;line-height:1.36}
+#prep-stage #explore-question{color:#ffda94;margin-bottom:.7em;font-size:1em}
+#prep-stage .explore-side{padding:1.1vw;font-size:clamp(17px,1.3vw,32px);line-height:1.32}
+#prep-stage #explore-thought{margin:.5em 0 1em}
+#prep-stage #explore-refs{gap:8px;margin-top:.5em}
+#prep-stage #explore-play{color:#182128;background:#ffda94}
+#prep-stage #explore-panel button{padding:8px 12px;font-size:clamp(16px,1.17vw,26px)}
+#prep-stage #explore-images img{max-height:16vh}
+#prep-stage .explore-bar{justify-content:center}
+@media(max-width:760px){
+ #prep-stage #explore-panel{padding:12px;height:auto;min-height:0}
+ #prep-stage .explore-content{overflow:visible}
+ #prep-stage .explore-side{padding:16px;margin-top:12px}
+ #prep-stage .explore-bar{order:-1}
+ #prep-stage #explore-panel button{font-size:14px;padding:7px}
+}
+
+@media(min-width:761px){
+ #prep-stage #explore-text{line-height:1.29;scrollbar-width:thin;scrollbar-color:#ffda94 #21394a}
+ #prep-stage #explore-text.more-below{overflow-y:scroll}
+ #prep-stage #explore-text:focus{outline:2px solid #ffda94;outline-offset:1px;border-radius:8px}
+}

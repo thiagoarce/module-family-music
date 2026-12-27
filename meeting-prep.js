@@ -145,10 +145,33 @@ function create(actions){
    var p=video.play();if(p)p.catch(function(){if(player===video)id("prep-caption").textContent="Pressione ▶ para iniciar";});
   }).catch(fail);
  }
+ function studyFocus(){
+  var target=stage.querySelector("#explore-play:not([hidden]),.prep-actions button");
+  if(!target)target=stage.querySelector("#explore-text");
+  if(target)target.focus();
+ }
+ function highlight(number){
+  var i=rows.findIndex(function(r){return r.number===number;});
+  if(i<0||kind!=="watchtower")return;
+  selected=position[kind]=i;
+  Array.prototype.forEach.call(list.children,function(b,j){b.setAttribute("aria-pressed",String(j===i));});
+  var b=list.children[i];
+  if(b&&document.activeElement!==b){
+   if(innerWidth<=760)list.scrollLeft=b.offsetLeft-list.firstElementChild.offsetLeft;
+   else list.scrollTop=b.offsetTop-list.firstElementChild.offsetTop-list.clientHeight/3;
+  }
+ }
  function select(i){
   selected=i;position[kind]=i;
   Array.prototype.forEach.call(list.children,function(b,j){b.setAttribute("aria-pressed",String(j===i));});
-  var r=rows[i];stage.textContent="";stage.classList.toggle("with-art",!!r.pictures.length);
+  var r=rows[i];
+  if(kind==="watchtower"&&r.number){
+   stage.classList.remove("with-art");
+   actions.inline(week,r.number,stage,highlight,function(trigger,j){zoom(trigger,j);});
+   return;
+  }
+  actions.detach();
+  stage.textContent="";stage.classList.toggle("with-art",!!r.pictures.length);
   if(r.pictures.length){
    var art=button(stage,"",function(){zoom(art,0);},"prep-art");
    art.setAttribute("aria-label","Ampliar imagem de "+r.name);picture(art,r.pictures[0],r.name);
@@ -166,7 +189,6 @@ function create(actions){
    var local=/^pub-(?:jwb(?:-\d{1,4})?|nwtsv|mwbv|jwbai|jwbcov\d{2})_(?:\d{6}_)?\d{1,4}_VIDEO$/.test(r.video.key);
    button(buttons,local?"▶︎  Assistir":"▶︎  Ver no JW.org ↗︎",function(){if(local)play(this,r.video);else external(videoLink(r.video));},"prep-cta");
   }
-  if(kind==="watchtower"&&r.number)button(buttons,"Ler § "+r.number,function(){actions.read(kind,r.number);},"prep-cta");
   if(r.pictures.length)button(buttons,r.pictures.length>1?"Ver imagens":"Ampliar",function(){zoom(this,0);},r.video||kind==="watchtower"?"":"prep-cta");
   if(r.bookStudy){
    var note=node(body,"p","","prep-book-status");
@@ -188,10 +210,14 @@ function create(actions){
   id("prep-topic").textContent=pending?"Consultando a semana…":kind==="watchtower"?d.title||"Estudo da semana":"Acompanhe na sua publicação ou no JW Library";
   list.textContent="";rows=route(kind,d);
   rows.forEach(function(r,i){
-   var b=button(list,"",function(){if(selected!==i)select(i);if(kind==="watchtower"&&r.number){actions.read(kind,r.number);return;}var a=stage.querySelector(".prep-actions button");if(a)a.focus();});
+   var b=button(list,"",function(){if(selected!==i)select(i);if(kind==="watchtower"&&r.number){studyFocus();return;}var a=stage.querySelector(".prep-actions button");if(a)a.focus();});
    b.onfocus=function(){if(selected!==i)select(i);if(innerWidth<=760)b.scrollIntoView({block:"nearest",inline:"nearest"});};icon(b,r.icon);
    var text=node(b,"span");node(text,"strong",r.name);node(text,"small",r.ref);node(b,"span","›");
   });
+  if(kind==="watchtower"&&position[kind]===undefined){
+   var resume=actions.resume(week);
+   position[kind]=Math.max(0,rows.findIndex(function(r){return r.number===resume;}));
+  }
   select(Math.min(position[kind]||0,rows.length-1));
   stage.classList.toggle("prep-unavailable",!data[kind]&&!pending);
   if(!data[kind]&&!pending){
@@ -250,13 +276,13 @@ function create(actions){
   load(w);
  }
  kinds.forEach(function(k){
-  id("prep-"+k).onclick=function(){if(kind!==k){if(!id("meeting-picker").hidden)id("meeting-picker-close").click();kind=k;render();}if(innerWidth>760)focus();};
+  id("prep-"+k).onclick=function(){if(kind!==k){if(!id("meeting-picker").hidden)id("meeting-picker-close").click();kind=k;render();}if(k==="watchtower"&&rows[selected].number){if(innerWidth>760)focus();studyFocus();}else if(innerWidth>760)focus();};
   id("prep-"+k+"-files").onclick=function(){var panel=id("prep-"+k+"-local");panel.hidden=!panel.hidden;this.setAttribute("aria-expanded",String(!panel.hidden));};
  });
  id("prep-close").onclick=function(){close(true);};
  id("prep-back").onclick=function(){display(slide-1);};id("prep-forward").onclick=function(){display(slide+1);};
  document.addEventListener("keydown",function(e){
-  if(!week||card.hidden)return;
+  if(!week||card.hidden||!id("epub-reader").hidden)return;
   var k=e.keyCode,back=k===27||k===461||k===10009;
   function stop(){e.preventDefault();e.stopImmediatePropagation();}
   if(!screen.hidden){
@@ -269,10 +295,11 @@ function create(actions){
   }
   if(list.contains(e.target)){
    if(k===38||k===40){stop();var b=list.children[selected+(k===38?-1:1)]||id(k===38?"prep-"+kind:"meeting-"+kind+"-read");b.focus();}
-   if(k===39){stop();stage.querySelector(".prep-actions button").focus();}
+   if(k===39){stop();studyFocus();}
+   if(k===13&&kind==="watchtower"&&rows[selected].number){stop();studyFocus();if(document.activeElement===id("explore-play"))id("explore-play").click();}
   }else if(stage.contains(e.target)&&k===37&&e.target===stage.querySelector(".prep-actions button")){stop();focus();}
  },true);
- return {show:show,focus:focus,leave:function(){close(false);week=null;},source:source};
+ return {show:show,focus:focus,restore:function(){if(week&&kind==="watchtower"&&rows[selected])select(selected);},leave:function(){actions.detach();close(false);week=null;},source:source};
 }
 root.FamilyMeetingPrep={create:create,route:route};
 })(window);
