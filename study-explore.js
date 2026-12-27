@@ -1,0 +1,148 @@
+(function(root){
+"use strict";
+var lenses=[
+ [/subiam rápido um monte|escudeiro/i,"1 Samuel 14:6–7","Observe as duas respostas. Como Jonatã mostrou confiança em Jeová e como o escudeiro mostrou que apoiava Jonatã?"],
+ [/fugitivo|deserto de zife/i,"1 Samuel 23:16–18","Jonatã foi até Davi. Que diferença faz tomar a iniciativa quando alguém está isolado?"],
+ [/davi ficou arrasado|lamento por jonatã/i,"2 Samuel 1:25–26","Que palavras de Davi ajudam a entender o que ele mais valorizava em Jonatã?"],
+ [/jonatã.*(?:manto|roupa|espada|arco)|davi.*golias/i,"1 Samuel 18:1–4","O que os presentes de Jonatã poderiam significar para Davi? O que você ofereceria a um amigo que está assumindo uma responsabilidade nova?"],
+ [/daniel 1:8|daniel.*(?:alimento|comida|contaminar|iguarias)/i,"Daniel 1:8–12","Daniel já havia tomado uma decisão, mas ainda pediu permissão e propôs uma experiência. Em que situação poderíamos combinar firmeza com tato?"],
+ [/daniel.*(?:judá|jerusalém|babilônia)/i,"Daniel 1:3–7","O que os jovens perderam ao sair de casa? Que escolhas ainda estavam ao alcance deles?"],
+ [/eclesiastes 4:|cordão triplo/i,"Eclesiastes 4:9–12","O escritor fala de cair, sentir frio e sofrer um ataque. Como um amigo pode ajudar de um jeito diferente em cada situação?"],
+ [/jonatã|saul/i,"1 Samuel 19:4–6","Ao defender Davi, Jonatã lembrou a Saul o que o próprio rei tinha visto. Como esse jeito de argumentar ajudou a preservar o respeito entre pai e filho?"],
+ [/gigante|golias/i,"1 Samuel 17:34–37","Que experiências anteriores ajudaram Davi a enfrentar uma situação nova? Que experiência você recordaria numa hora parecida?"],
+ [/daniel.*(?:\borar\b|oração|segredo|sonho)|pedissem misericórdia/i,"Daniel 2:17–19","Observe a sequência. Daniel explicou o problema aos amigos antes de receber a resposta. O que isso sugere sobre pedir ajuda?"],
+ [/cova dos leões|daniel.*decreto/i,"Daniel 6:10","Que detalhe mostra que Daniel já tinha uma rotina de oração antes da crise? Como se constrói essa confiança?"],
+ [/amizade|amigos?/i,"Provérbios 17:17","Compare o que o provérbio diz sobre o dia a dia e sobre a aflição. Que gesto de amizade seria possível hoje?"],
+ [/ezequiel|soberano senhor/i,"Ezequiel 36:22–23","De quem é a reputação que está em jogo? Como isso muda a maneira de entender a promessa feita ao povo?"],
+ [/texto diário|meditar|meditação/i,"Salmo 1:2–3","Que parte da comparação com a árvore indica que os resultados levam tempo? Como isso influencia sua leitura diária?"],
+ [/coragem|medo/i,"Salmo 56:3–4","Em que momento o salmista decide confiar em Deus? Como essa sequência pode ajudar alguém que ainda sente medo?"]
+];
+function passages(text){
+ var formatted=FamilyDailyReader.format(text).replace(/\b(Primeir[oa]|Segund[oa]|Terceir[oa])\s+/gi,function(_,word){
+  return ({p:1,s:2,t:3})[word[0].toLowerCase()]+" ";
+ });
+ var refs=[],seen=new Set();
+ // Carry the book and chapter across lists in the Portuguese reading edition.
+ formatted.replace(/((?:[123] )?[A-Za-zÀ-ÿ.]+)\s+(\d{1,3}):((?:\d{1,3}(?:\s*(?:a\b|[-–—])\s*\d{1,3})?)(?:\s*[,;]\s*(?:\d{1,3}:)?\d{1,3}(?:\s*(?:a\b|[-–—])\s*\d{1,3})?)*)/gi,function(_,name,chapter,list){
+  list.split(/[,;]/).forEach(function(part){
+   var pair=part.trim().split(":");
+   if(pair.length>1)chapter=pair.shift();
+   var range=pair[0].split(/a|[-–—]/),last=Number(range[1]||range[0]);
+   if(last>176)return;
+   for(var first=Number(range[0]);first<=last&&refs.length<40;first+=10){
+    var end=Math.min(first+9,last);
+    var hit=FamilyStudyAudio.references(name+" "+chapter+":"+first+(end>first?"-"+end:""))[0];
+    if(!hit||seen.has(hit.ref.label))continue;
+    seen.add(hit.ref.label);
+    hit.ref.label=hit.ref.label.replace(/^(\d )([a-z])/,function(_,n,c){return n+c.toUpperCase();});
+    refs.push(hit.ref);
+   }
+  });
+ });
+ return refs;
+}
+function explore(text,context,used){
+ var refs=passages(text);
+ var lens=lenses.find(function(row){return (!used||!used.has(row[2]))&&row[0].test(FamilyDailyReader.format(text));});
+ if(!lens&&!refs.length&&context)lens=lenses.find(function(row){return (!used||!used.has(row[2]))&&row[0].test(context);});
+ if(lens&&used)used.add(lens[2]);
+ var extra=lens&&passages(lens[1])[0];
+ var prompt=lens?lens[2]:refs.length?"Leia "+refs[0].label+" no contexto. A quem se dirigem essas palavras? Qual detalhe ajuda a explicar a ideia do parágrafo?":"Como você explicaria esta ideia a alguém que está passando por uma situação parecida? Pense em um exemplo da sua família.";
+ if(extra&&refs.some(function(ref){return ref.book===extra.book&&ref.chapter===extra.chapter&&ref.first===extra.first&&ref.last===extra.last;}))extra=null;
+ return {refs:refs,extra:extra,prompt:prompt};
+}
+function create(actions){
+ var id=function(k){return document.getElementById(k);};
+ var panel=id("explore-panel"),open=id("explore-open"),entries=[],pos=0,returnTo=null;
+ function close(restore){
+  if(panel.hidden)return;
+  panel.hidden=true;actions.stop();
+  if(restore&&returnTo)returnTo.focus();
+ }
+ function refButton(ref,caption){
+  var btn=document.createElement("button");btn.className="nav-button";btn.textContent=caption+ref.label;
+  btn.onclick=function(){actions.bible(ref,btn);};id("explore-refs").appendChild(btn);
+ }
+ function draw(){
+  var item=entries[pos],guide=item.guide;
+  id("explore-title").textContent=item.label;
+  id("explore-text").textContent=FamilyDailyReader.format(item.text);
+  id("explore-text").scrollTop=0;
+  panel.querySelector(".explore-side").scrollTop=0;
+  panel.querySelector(".explore-content").scrollTop=0;
+  id("explore-thought").previousElementSibling.textContent=guide.original?"Pergunta da publicação":"Para conversar · sugestão do app";
+  id("explore-thought").textContent=guide.prompt;
+  id("explore-refs").textContent="";
+  guide.refs.forEach(function(ref){refButton(ref,"");});
+  if(guide.extra)refButton(guide.extra,"Compare · ");
+  id("explore-help").hidden=!guide.refs.length&&!guide.extra;
+  id("explore-play").hidden=!item.clip;
+  id("explore-status").textContent=item.clip?"":"Sem marcação individual confirmada para este trecho.";
+  id("explore-count").textContent=(pos+1)+" / "+entries.length;
+  id("explore-prev").disabled=pos===0;id("explore-next").disabled=pos===entries.length-1;
+ }
+ function move(step){
+  if(!entries[pos+step])return;
+  actions.stop();pos+=step;draw();actions.go(entries[pos].group);
+  if(document.activeElement.disabled||!panel.contains(document.activeElement))id("explore-text").focus();
+ }
+ open.onclick=function(){
+  var session=actions.session();
+  if(!session)return;
+  actions.stop();entries=[];var used=new Set();
+  var ctx=session.context,source=ctx.source||{},book=ctx.kind==="congregation";
+  var track=book?ctx.chapterAudio:ctx.sync&&ctx.sync.audio&&ctx.sync.audio.track;
+  var clips=FamilyStudyCues.match(source.doc,session.blocks,track,root.FamilyStudyTimings);
+  session.study.groups.forEach(function(group,i){
+   var end=group.end||(session.study.groups[i+1] && session.study.groups[i+1].question)||session.blocks.length;
+   var indices=book?[]:group.paragraphs.filter(function(n){return n>=0;});
+   if(!indices.length)for(var n=group.question;n<end;n++){
+    if(session.blocks[n].kind!=="h"&&!(session.blocks[n].text||"").startsWith("[Imagem"))indices.push(n);
+   }
+   indices.forEach(function(index,j){
+    var clip=clips.find(function(c){return c.block===index;});
+    var label=book?group.label:"Parágrafo "+(group.first+j);
+    var text=session.blocks[index].text,guide=explore(text,i===0?source.title||session.title:"",used);
+    if(!guide.refs.length&&!guide.extra){
+     var question=!book&&session.blocks[group.question];
+     if(question){guide.prompt=question.text;guide.original=true;}
+    }
+    entries.push({block:index,text:text,group:i,label:label,clip:clip,guide:guide});
+   });
+  });
+  if(!entries.length)return;
+  pos=Math.max(0,entries.findIndex(function(entry){return entry.group===session.index;}));
+  if(!book&&!track&&source.doc){
+   var pending=entries;
+   FamilyStudyAudio.load("meeting",{doc:source.doc}).then(function(tracks){
+    if(panel.hidden||entries!==pending)return;
+    var found=FamilyStudyCues.match(source.doc,session.blocks,tracks[0],root.FamilyStudyTimings);
+    entries.forEach(function(entry){entry.clip=found.find(function(c){return c.block===entry.block;});});
+    if(entries[pos].clip){id("explore-play").hidden=false;id("explore-status").textContent="";}
+   }).catch(function(){});
+  }
+  returnTo=open;panel.hidden=false;draw();
+  (entries[pos].clip?id("explore-play"):id("explore-text")).focus();
+ };
+ id("explore-prev").onclick=function(){move(-1);};
+ id("explore-next").onclick=function(){move(1);};
+ id("explore-close").onclick=function(){close(true);};
+ id("explore-play").onclick=function(){actions.play(entries[pos].clip);};
+ document.addEventListener("keydown",function(e){
+  if(panel.hidden||!id("epub-bible-dialog").hidden||!id("epub-research-dialog").hidden)return;
+  var k=e.keyCode;
+  if((k===38||k===40)&&(e.target===id("explore-text")||e.target.classList&&e.target.classList.contains("explore-side"))){
+   var box=e.target,limit=box.scrollHeight-box.clientHeight;
+   if(k===38?box.scrollTop>1:box.scrollTop<limit-1){
+    e.preventDefault();e.stopImmediatePropagation();box.scrollTop+=(k===38?-1:1)*box.clientHeight*.75;return;
+   }
+  }
+  if([27,461,10009].indexOf(k)>=0){e.preventDefault();e.stopImmediatePropagation();close(true);}
+  else if(e.target===id("explore-text")&&(k===37||k===39)){
+   e.preventDefault();e.stopImmediatePropagation();move(k===37?-1:1);
+  }
+ },true);
+ return {close:close};
+}
+root.FamilyExplore={create:create,explore:explore};
+})(window);

@@ -1,6 +1,7 @@
 // Official audio metadata only; no media relay or publication text.
 const BASE="https://b.jw-cdn.org/apis/pub-media/GETPUBMEDIALINKS?alllangs=0&fileformat=MP3&langwritten=T&output=json&";
-const meetingDocs=new Set([2026601,2026602,2026566,2026604,2026605,2026642]);
+import weeks from "../../meeting-weeks.js";
+const meetingDocs=new Set([...Object.values(weeks).map(w=>w.watchtower.doc),2026601,2026602,2026566,2026604,2026605,2026642]);
 const mapped={2025241:{ids:[20,21],labels:["Parágrafo 12","Parágrafo 13"]},2025291:{ids:[7,8,39,9],labels:["Parágrafo 1","Parágrafo 2","Trecho complementar do parágrafo 2","Parágrafo 3"],bounds:[[44.230,83.184],[88.283,112.695],[112.697,162.484],[167.722,211.105]]}};
 function sec(s){if(typeof s!=="string"||!/^\d{2,}:[0-5]\d:[0-5]\d(?:\.\d{1,3})?$/.test(s))return null;const a=s.split(":").map(Number);return a[0]*3600+a[1]*60+a[2];}
 function audio(s){try{const u=new URL(s);return u.protocol==="https:"&&!u.username&&!u.password&&!u.port&&(u.hostname==="jw-cdn.org"||u.hostname.endsWith(".jw-cdn.org"))&&/\.mp3$/i.test(u.pathname)?u.href:"";}catch{return "";}}

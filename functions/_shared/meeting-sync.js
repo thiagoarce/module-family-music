@@ -61,7 +61,7 @@ export async function discoverMidweek(now,signal){
 }
 
 // Only use dated RTF metadata when it singles out one article for the whole week.
-export async function watchtowerByDate(now,signal){
+export async function watchtowerByDate(now,signal,expected){
  const {monday,pattern}=weekRange(now);
  const candidates=[];
  const issues=[1,2,3,4].map(offset=>{
@@ -69,9 +69,9 @@ export async function watchtowerByDate(now,signal){
   return d.getUTCFullYear()+String(d.getUTCMonth()+1).padStart(2,"0");
  });
  await Promise.all(issues.map(async issue=>{
-  const d=JSON.parse(await get(BASE+"fileformat=RTF&pub=w&issue="+issue+"&txtCMSLang=T",signal));
+  const d=JSON.parse(await get(BASE+"fileformat=RTF&pub=w&issue="+issue+"&txtCMSLang=T",signal).catch(()=>"{}"));
   for(const row of d?.files?.T?.RTF||[]){
-   const url=safe(row.file?.url,".rtf"),doc=Number(row.docid);
+   const url=safe(row.file?.url,".rtf"),doc=Number(row.docid)||expected?.doc;
    if(!url||!Number.isInteger(doc)||doc<1000000||doc>999999999)continue;
    const file=new URL(url).pathname.split("/").pop();
    if(!new RegExp("^w_T_"+issue+"_[0-9]{2}\\.rtf$","i").test(file))continue;
@@ -79,6 +79,11 @@ export async function watchtowerByDate(now,signal){
    const date=pattern.exec(text);
    if(!date||text.length>240)continue;
    const title=text.slice(date[0].length).replace(/^[\s:|—–-]+/,"")||text;
+   if(expected&&doc!==expected.doc)continue;
+   if(!Number(row.docid)){
+    const normalize=s=>s.toLowerCase().replace(/[^a-zà-ÿ0-9]/g,"");
+    if(!expected?.title||normalize(title)!==normalize(expected.title))continue;
+   }
    candidates.push({file,url,doc,title});
   }
  }));

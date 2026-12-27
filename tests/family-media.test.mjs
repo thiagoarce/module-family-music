@@ -618,3 +618,24 @@ test('Official chapter fallback verifies the chapter heading instead of matching
  const denied=await bookReading({request:new Request('https://example.org/api/congregation-study',{method:'POST'}),env:{STUDY_CLOUD_AUTHORIZED:'true'}});
  assert.equal(denied.status,401);
 });
+
+test('Explorar retains discontinuous verses and splits long readings into playable ranges',()=>{
+ const {FamilyExplore}=client('daily-reader.js','study-audio.js','study-explore.js');
+ const guide=FamilyExplore.explore('Primeiro Samuel capítulo 13 versículos 2,19 a 23; Capítulo 14 versículos 1 a 15.');
+ assert.deepEqual(Array.from(guide.refs,r=>[r.book,r.chapter,r.first,r.last]),[[9,13,2,2],[9,13,19,23],[9,14,1,10],[9,14,11,15]]);
+ const point=FamilyExplore.explore('Daniel explicou o sonho. Daniel 2:18.');
+ assert.equal(point.refs[0].first,18);
+ assert.equal(point.extra.first,17);
+ assert.match(point.prompt,/amigos/);
+});
+
+test('Explorar requires matching recording length and a known paragraph',()=>{
+ const {FamilyStudyCues:c}=client('study-cues.js');
+ const blocks=[{text:'1 Um exemplo para o estudo.'},{text:'Outro trecho da publicação.'}];
+ const track={url:'https://example.org/article.mp3',end:90};
+ const mapping={22:{duration:90,cues:{[c.signature('Um exemplo para o estudo.')]:[15,32]}}};
+ const clips=c.match(22,blocks,track,mapping);
+ assert.deepEqual(Array.from(clips,x=>[x.block,x.start,x.end]),[[0,15,32]]);
+ for(const end of [80,undefined,NaN])assert.equal(c.match(22,blocks,{...track,end},mapping).length,0);
+ assert.equal(c.match(23,blocks,track,mapping).length,0);
+});
