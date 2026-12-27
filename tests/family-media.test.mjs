@@ -696,3 +696,43 @@ test('Workbook lesson follows the assigned point and rejects another lesson or m
  assert.deepEqual(lessonRows(html,'lmd','#h=15:0-18:0',label),[]);
  assert.deepEqual(lessonRows(html,'wcg','',label),[]);
 });
+
+test('Bible text and offline index survive a missing audio cue at Ezekiel 7:18',async t=>{
+ const {onRequestPost:reading}=await import('../functions/api/bible-reading.js');
+ const {onRequestPost:library}=await import('../functions/api/essential-library.js');
+ const env={STUDY_CLOUD_AUTHORIZED:'true',STUDY_OFFLINE_RELAY_AUTHORIZED:'true',
+  REMOTE_DB:{prepare:()=>({bind:()=>({first:async()=>({ok:1})})})}};
+ const request=query=>new Request('https://example.org/?'+query,{method:'POST',headers:{Authorization:'Bearer '+'1'.repeat(48)}});
+ const counts=[2,2,2,2,2,2,27,18];
+ const tracks=counts.map((count,i)=>({booknum:26,track:i+1,markers:{bibleBookNumber:26,bibleBookChapter:i+1,
+  markers:Array.from({length:count},(_,v)=>({verseNumber:v+1})).filter(x=>i!==6||x.verseNumber!==18)}}));
+ const chapters=counts.map((n,i)=>'Cap\\u237?tulo '+(i+1)+'\\par '+Array.from({length:n},(_,j)=>'{\\cf10 '+(j+1)+'} Texto '+(j===16?'com 18 exemplos ':'')).join(' ')+'\\par ');
+ const bytes=Buffer.from('{\\rtf1\\ansi\\uc1 '+chapters.join('')+'}');
+ const url='https://cfp2.jw-cdn.org/a/test/1/o/nwt_26_Eze_T.rtf';
+ let audioRequests=0;
+ t.mock.method(globalThis,'fetch',async path=>{
+  if(path===url)return new Response(bytes);
+  if(path.includes('fileformat=RTF'))return Response.json({files:{T:{RTF:[{booknum:26,file:{url},filesize:bytes.length}]}}});
+  if(path.includes('fileformat=MP3')){audioRequests++;return Response.json({files:{T:{MP3:tracks}}});}
+  return new Response(null,{status:403});
+ });
+ const c=client('bible-text.js','epub-reader.js');
+ const rows=c.FamilyEpub.rtfRows(bytes,false,true);
+ for(const [ch,first,last] of [[7,1,5],[7,16,20],[7,26,27],[8,16,18]]){
+  const r=await reading({env,request:request('book=26&chapter='+ch+'&first='+first+'&last='+last)});
+  assert.equal(r.status,200);
+  const d=await r.json();
+  const local=c.FamilyBibleText.structured(rows,ch);
+  assert.equal(local.verses.length,counts[ch-1]);
+  assert.deepEqual(d.verses,JSON.parse(JSON.stringify(local.verses.slice(first-1,last))));
+  if(first===16&&ch===7){
+   assert.equal(d.verses[1].text,'Texto com 18 exemplos');
+   assert.deepEqual(d.verses[2],{number:18,text:'Texto'});
+  }
+ }
+ assert.equal(audioRequests,0);
+ const layout=await library({env,request:request('action=layout&book=26')});
+ assert.deepEqual((await layout.json()).counts,counts);
+ assert.equal(c.FamilyBibleText.count([{verseNumber:1},{verseNumber:3},{verseNumber:3}]),0);
+ assert.equal(c.FamilyBibleText.structured([{text:'Capítulo 1'},{text:'\ue0001 Um \ue0003 Três'}],1),null);
+});

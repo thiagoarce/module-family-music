@@ -1,3 +1,4 @@
+import bibleText from "../../bible-text.js";
 // Essential library: metadata only unless the operator has specific permission for private file relay.
 const BASE="https://b.jw-cdn.org/apis/pub-media/GETPUBMEDIALINKS?alllangs=0&langwritten=T&output=json&txtCMSLang=T&";
 const MAX=20*1024*1024;
@@ -22,7 +23,10 @@ export async function onRequestPost({request,env}){
  if(!relay)return reply({error:"Transferência de arquivos offline requer autorização específica."},403);
  if(action==="layout"){const book=Number(q.get("book"));if(!Number.isInteger(book)||book<1||book>66)return reply({error:"Livro inválido."},400);
  const d=JSON.parse(new TextDecoder().decode(await bounded(await fetch(BASE+"fileformat=MP3&pub=nwt&booknum="+book,{redirect:"manual",signal:c.signal}),4000000)));
- const rows=(d?.files?.T?.MP3||[]).filter(x=>Number(x.booknum)===book&&Number(x.track)>0).sort((a,b)=>Number(a.track)-Number(b.track));const counts=rows.map((t,i)=>{const m=t.markers,n=(m?.markers||[]).map(x=>x.verseNumber).filter(x=>Number.isInteger(x)&&x>0);return Number(t.track)===i+1&&Number(m?.bibleBookNumber)===book&&Number(m?.bibleBookChapter)===i+1&&n.length>0&&n.length<=176&&n.every((v,j)=>v===j+1)?n.length:0;});if(!counts.length||counts.length>150||counts.some(n=>!n))return reply({error:"Numeração não confirmada."},422);return reply({book,counts});}
+ const rows=(d?.files?.T?.MP3||[]).filter(x=>Number(x.booknum)===book&&Number(x.track)>0).sort((a,b)=>Number(a.track)-Number(b.track));const counts=rows.map((t,i)=>{
+  const m=t.markers;
+  return Number(t.track)===i+1&&Number(m?.bibleBookNumber)===book&&Number(m?.bibleBookChapter)===i+1?bibleText.count(m.markers):0;
+ });if(!counts.length||counts.length>150||counts.some(n=>!n))return reply({error:"Numeração não confirmada."},422);return reply({book,counts});}
  if(action!=="file")return reply({error:"Operação inválida."},400);const spec=specs.find(x=>x.id===q.get("id"));if(!spec)return reply({error:"Arquivo fora da biblioteca essencial."},400);const f=await catalog(spec,c.signal);if(!f||q.get("revision")!==f.revision)return reply({error:"Catálogo mudou."},409);
  const bytes=await bounded(await fetch(f.url,{redirect:"manual",signal:c.signal}),MAX);if(bytes.length!==f.bytes||bytes[0]!==80||bytes[1]!==75)return reply({error:"Arquivo inválido."},422);
  return new Response(bytes,{headers:{...headers,"Content-Type":"application/zip","Content-Length":String(bytes.length)}});

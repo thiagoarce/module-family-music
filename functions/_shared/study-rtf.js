@@ -4,7 +4,7 @@ function dateHeading(t){var m=/^(?:(?:segunda|terça|quarta|quinta|sexta)(?:[-�
 function sectionsFor(rows,label){var sections=[],current=null;rows.forEach(function(b){var date=b.text.length<=100?dateHeading(b.text):"";if(!current||date||b.kind==="h"&&!current.date&&current.blocks.length>0){current={title:date||b.kind==="h"?b.text:label,date:date,blocks:[]};sections.push(current);}current.blocks.push(b);});return sections;}
 // Read only declared HTTPS links to the publisher, never execute a field.
 function fieldUrl(raw){var m=/^\s*(?:\\\*?\s*\\?fldinst\b\s*)?HYPERLINK\s+"(https:\/\/(?:[a-z0-9-]+\.)*jw\.org\/[^"{}\\\r\n\s]{1,500})"/i.exec(raw);return m?m[1]:"";}
-export function rtfRows(buffer,withLinks){
+export function rtfRows(buffer,withLinks,verseTags){
  var bytes=new Uint8Array(buffer);if(!bytes.length||bytes.length>2*1024*1024)throw Error("RTF inválido ou acima de 2 MiB.");
  var raw="";for(var k=0;k<bytes.length;k+=8192)raw+=String.fromCharCode.apply(null,bytes.subarray(k,k+8192));
  if(!/^\s*\{\\rtf1(?:\D|$)/.test(raw))throw Error("A fonte não retornou um RTF.");
@@ -18,6 +18,7 @@ export function rtfRows(buffer,withLinks){
  c=raw.charAt(i++);if(c==="*"){state.skip=true;continue;}if(c==="'"){var hex=raw.slice(i,i+2);if(!/^[0-9a-f]{2}$/i.test(hex))throw Error("Escape RTF inválido.");i+=2;emit(char(parseInt(hex,16)));continue;}
  if(c==="{"||c==="}"||c==="\\"){emit(c);continue;}if(c==="~"){emit(" ");continue;}if(c==="_"){emit("-");continue;}if(c==="-")continue;
  if(!/[a-z]/i.test(c))continue;var start=i-1;while(i<raw.length&&/[a-z]/i.test(raw.charAt(i)))i++;var word=raw.slice(start,i),ns=i;if(raw.charAt(i)==="-")i++;while(i<raw.length&&/\d/.test(raw.charAt(i)))i++;var n=i>ns?Number(raw.slice(ns,i)):NaN;if(raw.charAt(i)===" ")i++;
+ if(verseTags&&!state.skip&&word==="cf"&&n===10&&/^[1-9]\d{0,2}\}/.test(raw.slice(i,i+4)))emit("\ue000");
  if(word==="bin"){if(!Number.isInteger(n)||n<0||i+n>raw.length)throw Error("Binário RTF inválido.");i+=n;continue;}if(withLinks&&word==="field"&&!state.skip&&!state.field){state.field={url:"",label:"",row:rowSeq};state.ownsField=true;continue;}
  if(withLinks&&word==="fldinst"&&state.field){state.instruction=i;state.skip=true;continue;}
  if(withLinks&&word==="fldrslt"&&state.field&&!state.skip){state.result=true;continue;}

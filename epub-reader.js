@@ -29,7 +29,7 @@ function list(){return tx("readonly",function(s){return s.getAll();});}function 
 function buffer(blob){if(blob.arrayBuffer)return blob.arrayBuffer();return new Promise(function(resolve,reject){var r=new FileReader();r.onload=function(){resolve(r.result);};r.onerror=function(){reject(r.error);};r.readAsArrayBuffer(blob);});}
 function officialUrl(u){try{var p=new URL(u);return p.protocol==="https:"&&!p.username&&!p.password&&!p.port&&(p.hostname==="jw-cdn.org"||/\.jw-cdn\.org$/.test(p.hostname))&&/\.epub$/i.test(p.pathname)?p.href:"";}catch(e){return "";}}
 // RTF reader: text only, no embedded objects, preserve paragraphs and Unicode.
-function rtfRows(buffer){
+function rtfRows(buffer,withLinks,verseTags){
  var bytes=new Uint8Array(buffer);if(!bytes.length||bytes.length>2*1024*1024)throw Error("RTF inválido ou acima de 2 MiB.");
  var raw="";for(var k=0;k<bytes.length;k+=8192)raw+=String.fromCharCode.apply(null,bytes.subarray(k,k+8192));
  if(!/^\s*\{\\rtf1(?:\D|$)/.test(raw))throw Error("A fonte não retornou um RTF.");
@@ -43,6 +43,7 @@ function rtfRows(buffer){
  c=raw.charAt(i++);if(c==="*"){state.skip=true;continue;}if(c==="'"){var hex=raw.slice(i,i+2);if(!/^[0-9a-f]{2}$/i.test(hex))throw Error("Escape RTF inválido.");i+=2;emit(char(parseInt(hex,16)));continue;}
  if(c==="{"||c==="}"||c==="\\"){emit(c);continue;}if(c==="~"){emit(" ");continue;}if(c==="_"){emit("-");continue;}if(c==="-")continue;
  if(!/[a-z]/i.test(c))continue;var start=i-1;while(i<raw.length&&/[a-z]/i.test(raw.charAt(i)))i++;var word=raw.slice(start,i),ns=i;if(raw.charAt(i)==="-")i++;while(i<raw.length&&/\d/.test(raw.charAt(i)))i++;var n=i>ns?Number(raw.slice(ns,i)):NaN;if(raw.charAt(i)===" ")i++;
+ if(verseTags&&!state.skip&&word==="cf"&&n===10&&/^[1-9]\d{0,2}\}/.test(raw.slice(i,i+4)))emit("\ue000");
  if(word==="bin"){if(!Number.isInteger(n)||n<0||i+n>raw.length)throw Error("Binário RTF inválido.");i+=n;continue;}if(destinations.test(word)){state.skip=true;continue;}if(state.skip)continue;
  if(word==="uc"){state.uc=Math.max(0,Math.min(10,n||0));continue;}if(word==="u"&&Number.isFinite(n)){fallback=0;emit(String.fromCharCode(n&65535));fallback=state.uc;continue;}
  if(word==="par"||word==="line"||word==="page"||word==="sect"||word==="row"){paragraph();continue;}if(word==="tab"||word==="cell"){emit(" ");continue;}

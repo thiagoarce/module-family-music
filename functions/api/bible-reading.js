@@ -1,10 +1,11 @@
+import bibleText from "../../bible-text.js";
 import {rtfRows} from "../_shared/study-rtf.js";
 // Private lookup, requires applicable permission for automated source access.
 const reply=(data,status=200)=>Response.json(data,{status,headers:{"Cache-Control":"private, no-store","Vary":"Authorization","X-Content-Type-Options":"nosniff"}});
 const MAX=2000000;
 function selectRtf(rows,book){const prefix="nwt_"+String(book).padStart(2,"0")+"_";const matches=(Array.isArray(rows)?rows:[]).filter(t=>{const url=t.file?.url;return Number(t.booknum)===book&&typeof url==="string"&&/^https:\/\/(?:[a-z0-9-]+\.)*jw-cdn\.org\/[a-z0-9/_-]+\/nwt_\d{2}_[a-z0-9]+_T\.rtf$/i.test(url)&&url.split("/").pop().startsWith(prefix)&&Number(t.filesize)>0&&Number(t.filesize)<=2097152;});return matches.length===1?matches[0].file.url:null;}
-function audioLayout(rows,book,chapter){const tracks=(Array.isArray(rows)?rows:[]).filter(t=>Number(t.booknum)===book&&Number(t.track)>0),matches=tracks.filter(t=>Number(t.track)===chapter);if(matches.length!==1)return null;const t=matches[0],m=t.markers;if(Number(m?.bibleBookNumber)!==book||Number(m?.bibleBookChapter)!==chapter)return null;const numbers=(Array.isArray(m.markers)?m.markers:[]).map(x=>x.verseNumber).filter(n=>Number.isInteger(n)&&n>0);if(!numbers.length||numbers.length>176||numbers.some((n,i)=>n!==i+1))return null;const chapters=tracks.map(t=>Number(t.track)).sort((a,b)=>a-b);if(chapters.some((n,i)=>n!==i+1))return null;return {count:numbers.length,chapters:chapters.length};}
-function chapterRows(rows,chapter,chapters){const headings=[];for(let i=0;i<rows.length;i++){const t=rows[i].text;const m=/^([\p{L}][\p{L}\p{M} .’'-]{0,65})\s+([1-9]\d{0,2})$/u.exec(t);if(m)headings.push({i,label:m[1].toLocaleLowerCase("pt-BR"),n:Number(m[2])});}
+function audioLayout(rows,book,chapter){const tracks=(Array.isArray(rows)?rows:[]).filter(t=>Number(t.booknum)===book&&Number(t.track)>0),matches=tracks.filter(t=>Number(t.track)===chapter);if(matches.length!==1)return null;const t=matches[0],m=t.markers;if(Number(m?.bibleBookNumber)!==book||Number(m?.bibleBookChapter)!==chapter)return null;const count=bibleText.count(m.markers);if(!count)return null;const chapters=tracks.map(t=>Number(t.track)).sort((a,b)=>a-b);if(chapters.some((n,i)=>n!==i+1))return null;return {count,chapters:chapters.length};}
+function chapterRows(rows,chapter,chapters){const headings=[];for(let i=0;i<rows.length;i++){const t=rows[i].text;const m=/^((?:[1-3]\s+)?[\p{L}][\p{L}\p{M} .’'-]{0,65})\s+([1-9]\d{0,2})$/u.exec(t);if(m)headings.push({i,label:m[1].toLocaleLowerCase("pt-BR"),n:Number(m[2])});}
  const candidates=[];for(let j=0;j<headings.length;j++){const h=headings[j];if(h.n!==chapter||!/^1(?:\s|[“‘])/u.test(rows[h.i+1]?.text||""))continue;const next=headings[j+1],prev=headings[j-1];if(chapter>1&&(!prev||prev.n!==chapter-1||prev.label!==h.label||!/^1(?:\s|[“‘])/u.test(rows[prev.i+1]?.text||"")))continue;if(chapter<chapters&&(!next||next.n!==chapter+1||next.label!==h.label||!/^1(?:\s|[“‘])/u.test(rows[next.i+1]?.text||"")))continue;if(chapter===chapters&&next)continue;const end=next?next.i:rows.length;if(end<=h.i+1)continue;candidates.push(rows.slice(h.i+1,end));}return candidates.length===1?candidates[0]:null;}
 function splitChapter(rows,count){if(!rows?.length||!Number.isInteger(count)||count<1||count>176)return null;const text=rows.map(x=>x.text).join("\n").replace(/[\u200b-\u200f\u202a-\u202e\u2060\ufeff]/g,"");if(text.length>150000)return null;const candidates=Array.from({length:count+1},()=>[]);for(const m of text.matchAll(/(^|\s)([1-9]\d{0,2})(?=\s|[“‘])/gu)){const n=Number(m[2]);if(n<=count)candidates[n].push({start:m.index+m[1].length,end:m.index+m[0].length});}if(candidates[1].length===0||candidates[1][0].start!==0)return null;
  // Count valid complete paths, capped at two. Reject ambiguous numbering rather than guessing.
@@ -13,8 +14,21 @@ function splitChapter(rows,count){if(!rows?.length||!Number.isInteger(count)||co
 const RTF_BASE="https://b.jw-cdn.org/apis/pub-media/GETPUBMEDIALINKS?alllangs=0&langwritten=T&output=json&pub=nwt&txtCMSLang=T&booknum=";
 async function readBounded(response,max){if(!response.ok||!response.body||Number(response.headers.get("Content-Length"))>max){if(response.body)await response.body.cancel();throw Error("SOURCE_HTTP_"+response.status);}const reader=response.body.getReader(),parts=[];let n=0;try{while(true){const {done,value}=await reader.read();if(done)break;n+=value.byteLength;if(n>max)throw Error("SOURCE_SIZE");parts.push(value);}const out=new Uint8Array(n);let off=0;for(const p of parts){out.set(p,off);off+=p.byteLength;}return out;}finally{await reader.cancel().catch(()=>{});}}
 async function readRtfChapter(book,chapter,first,last,signal){const get=(url)=>fetch(url,{signal,redirect:"manual"}),catalog=async(format)=>JSON.parse(new TextDecoder().decode(await readBounded(await get(RTF_BASE+book+"&fileformat="+format),4000000)));
- const [rtf,mp3]=await Promise.all([catalog("RTF"),catalog("MP3")]);const url=selectRtf(rtf?.files?.T?.RTF,book),layout=audioLayout(mp3?.files?.T?.MP3,book,chapter);if(!url)throw Error("RTF_NOT_MAPPED");if(!layout||last>layout.count)throw Error("AUDIO_LAYOUT");
- const bytes=await readBounded(await get(url),2097152),rows=rtfRows(bytes.buffer),body=chapterRows(rows,chapter,layout.chapters);if(!body)throw Error("CHAPTER_BOUNDARY");const verses=splitChapter(body,layout.count);if(!verses)throw Error("VERSE_BOUNDARY");return verses.slice(first-1,last);}
+ const rtf=await catalog("RTF"),url=selectRtf(rtf?.files?.T?.RTF,book);
+ if(!url)throw Error("RTF_NOT_MAPPED");
+ const bytes=await readBounded(await get(url),2097152);
+ const rows=rtfRows(bytes.buffer,false,true);
+ const parsed=bibleText.structured(rows,chapter);
+ if(parsed&&last<=parsed.verses.length)return parsed.verses.slice(first-1,last);
+ // Older files without verse formatting still need independent bounds.
+ const mp3=await catalog("MP3"),layout=audioLayout(mp3?.files?.T?.MP3,book,chapter);
+ if(!layout||last>layout.count)throw Error("AUDIO_LAYOUT");
+ const body=chapterRows(bibleText.unmark(rows),chapter,layout.chapters);
+ if(!body)throw Error("CHAPTER_BOUNDARY");
+ const verses=splitChapter(body,layout.count);
+ if(!verses)throw Error("VERSE_BOUNDARY");
+ return verses.slice(first-1,last);
+}
 
 function selectNotesRtf(rows,book){const prefix="nwt_"+String(book).padStart(2,"0")+"_";const matches=(Array.isArray(rows)?rows:[]).filter(t=>{const u=t.file?.url;return Number(t.booknum)===book&&typeof u==="string"&&/^https:\/\/(?:[a-z0-9-]+\.)*jw-cdn\.org\/[a-z0-9/_-]+\/nwt_\d{2}_[a-z0-9]+_s-ftn_T\.rtf$/i.test(u)&&u.split("/").pop().startsWith(prefix)&&Number(t.filesize)>0&&Number(t.filesize)<=2097152;});return matches.length===1?matches[0].file.url:null;}
 function noteMap(verses,plainRows,extendedRows){
@@ -31,9 +45,10 @@ export async function readTranslationNotes(book,chapter,verse,signal){
  const get=url=>fetch(url,{signal,redirect:"manual"}),catalog=async format=>JSON.parse(new TextDecoder().decode(await readBounded(await get(RTF_BASE+book+"&fileformat="+format),4000000)));
  const [rtf,mp3]=await Promise.all([catalog("RTF"),catalog("MP3")]),rows=rtf?.files?.T?.RTF,normal=selectRtf(rows,book),extended=selectNotesRtf(rows,book),layout=audioLayout(mp3?.files?.T?.MP3,book,chapter);
  if(!normal||!extended||!layout||verse>layout.count)throw Error("NOTES_SOURCE");
- const [a,b]=await Promise.all([normal,extended].map(async url=>rtfRows((await readBounded(await get(url),2097152)).buffer)));
- const plain=chapterRows(a,chapter,layout.chapters),extra=chapterRows(b,chapter,layout.chapters);if(!plain||!extra)throw Error("NOTES_CHAPTER");
- const verses=splitChapter(plain,layout.count);if(!verses)throw Error("NOTES_VERSES");
+ const [a,b]=await Promise.all([normal,extended].map(async (url,i)=>rtfRows((await readBounded(await get(url),2097152)).buffer,false,i===0)));
+ const tagged=bibleText.structured(a,chapter);
+ const plain=tagged?.plain||chapterRows(bibleText.unmark(a),chapter,layout.chapters),extra=chapterRows(b,chapter,layout.chapters);if(!plain||!extra)throw Error("NOTES_CHAPTER");
+ const verses=tagged?.verses||splitChapter(plain,layout.count);if(!verses)throw Error("NOTES_VERSES");
  const map=noteMap(verses,plain,extra);if(!map)throw Error("NOTES_ALIGNMENT");
  return (map[verse]||[]).slice(0,20);
 }
