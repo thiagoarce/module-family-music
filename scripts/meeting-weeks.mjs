@@ -39,6 +39,13 @@ for(const week of wanted){
  try{
   const fresh=await readWeek(week);
   const old=weeks[week];
+  if(old?.midweek.doc===fresh.midweek.doc){
+   for(const part of fresh.midweek.parts){
+    const prior=old.midweek.parts.find(p=>p.number===part.number&&p.title===part.title);
+    if(prior?.minutes&&!part.minutes)part.minutes=prior.minutes;
+    if(prior?.links?.length&&!part.links?.length)part.links=prior.links;
+   }
+  }
   if(!fresh.watchtower.paragraphs&&old?.watchtower.doc===fresh.watchtower.doc){
    fresh.watchtower.paragraphs=old.watchtower.paragraphs||0;
   }

@@ -497,7 +497,9 @@ test('Meeting preparation keeps weekly reading, videos, study and paragraph pict
   assert.equal(key,w.week);
   const mid=route('midweek',w.midweek),wt=route('watchtower',w.watchtower);
   assert.ok(mid[0].title,key);
-  assert.equal(mid.filter(r=>r.video).length,w.midweek.parts.flatMap(p=>p.videos).length);
+  assert.deepEqual(Array.from(mid.filter(r=>r.part),r=>r.number),Array.from(w.midweek.parts,p=>p.number));
+  assert.equal(mid.at(-1).closing,true);
+  assert.equal(mid.flatMap(r=>r.videos||[]).length,w.midweek.parts.flatMap(p=>p.videos).length);
   assert.equal(mid.some(r=>r.bookStudy),w.midweek.parts.some(p=>/estudo bíblico de congregação/i.test(p.title)));
   assert.equal(wt.flatMap(r=>r.pictures).length,w.watchtower.images.length);
   assert.equal(wt.at(-1).icon,'review');
@@ -505,9 +507,10 @@ test('Meeting preparation keeps weekly reading, videos, study and paragraph pict
  if(weeks['2026-W52']){
  const w=weeks['2026-W52'],mid=route('midweek',w.midweek);
  assert.deepEqual([mid[0].range.first,mid[0].range.last],[7,8]);
- assert.equal(mid[2].ref,'Partes 4–6');
- assert.equal(mid[3].number,7);
- assert.match(mid[4].title,/cap\. 22/);
+ assert.deepEqual(Array.from(mid.slice(4,7),r=>r.part.minutes),[3,4,5]);
+ assert.equal(mid[7].videos[0].key,'pub-osg_16_VIDEO');
+ assert.match(mid[8].part.ref,/cap\. 22/);
+ assert.equal(mid[8].part.links.length,3);
  const rows=route('watchtower',w.watchtower);
  assert.deepEqual(Array.from(rows.slice(0,-1),r=>r.number),Array.from({length:20},(_,i)=>i+1));
  assert.deepEqual(Array.from(rows.filter(r=>r.pictures.length),r=>r.number),[11,14,18]);
@@ -679,4 +682,17 @@ test('Inline study works with the separate reader closed and keeps phone command
  assert.deepEqual(commands,['next','play']);
  tv.inlineStudy=null;
  assert.equal(tv.readerSnapshot(),null);
+});
+
+test('Workbook lesson follows the assigned point and rejects another lesson or mismatched source',async()=>{
+ const {lessonRows,lessonKind}=await import('../functions/_shared/meeting-lessons.js');
+ const html='<article class="pub-lmd"><p data-pid="15">3. Antes</p><p data-pid="16">4. Observe</p><p data-pid="17">Pergunta?</p><p data-pid="18">5. Depois</p></article>';
+ const label='lmd lição 1 ponto 4';
+ assert.equal(lessonKind(label),'lmd');
+ assert.equal(lessonKind('Cântico 23'),'');
+ assert.equal(lessonKind('cap. 22'),'');
+ assert.deepEqual(lessonRows(html,'lmd','#h=16:0-18:0',label).map(x=>x.text),['4. Observe','Pergunta?']);
+ assert.deepEqual(lessonRows(html,'lmd','',label),[]);
+ assert.deepEqual(lessonRows(html,'lmd','#h=15:0-18:0',label),[]);
+ assert.deepEqual(lessonRows(html,'wcg','',label),[]);
 });

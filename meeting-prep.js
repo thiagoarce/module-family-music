@@ -42,35 +42,20 @@ function route(kind,data){
   add("review","Recapitulação","Fim do estudo","O que vamos colocar em prática?","Fechem a revista por um instante. Cada um pode responder a uma pergunta de recapitulação com suas palavras.");
   return rows;
  }
- var reading=parts.find(function(p){return /leitura da bíblia/i.test(p.title);});
- var joias=parts.find(function(p){return /joias espirituais/i.test(p.title);});
  var bible=range?range.name+" "+range.first+(range.last>range.first?"–"+range.last:""):"Leitura da semana";
- add("book","Leitura da Bíblia",bible,bible,"Acompanhem na sua Bíblia. Que versículo você gostaria de compartilhar?",reading&&reading.number);
- rows[0].range=range;
- if(reading&&reading.ref)rows[0].note="Leitura da parte "+reading.number+" · "+reading.ref;
- var first=parts[0];
- add("jewel","Tesouros e joias",joias&&joias.ref||"Palavra de Deus",first?first.title:"Joias espirituais","O que esse trecho ensina sobre Jeová? Marque uma ideia para comentar.",joias&&joias.number||2,first&&first.images);
- var ministry=parts.filter(function(p){return p.area==="ministry";});
- var m=ministry[0];
- function videos(p){
-  (p.videos||[]).forEach(function(v){
-   var ask=v.key==="pub-osg_16_VIDEO"?"Que bênção do novo mundo você mais espera?":v.key==="pub-jwb-115_7_VIDEO"?"Que vídeo já ajudou sua família? Como você o usaria no ministério?":"Que cena ajuda a responder à pergunta da apostila?";
-   add("play",v.title,"Vídeo · Parte "+p.number,p.title,ask,p.number,p.images,v);
-  });
- }
+ add("book","Leitura semanal",bible,bible,"Leiam os capítulos e escolham uma ideia para compartilhar.");
+ rows[0].range=range;rows[0].opening=true;
  parts.forEach(function(p){
-  if(p===m){
-   add("talk","Praticar o ministério","Partes "+m.number+"–"+ministry[ministry.length-1].number,"Ensaiem uma conversa","Escolham uma situação da apostila. Um faz o papel do morador e o outro tenta iniciar a conversa.",m.number,ministry.reduce(function(a,x){return a.concat(x.images);},[]));
-   rows[rows.length-1].note=ministry.map(function(x){return x.number+". "+x.title;}).join("  ·  ");
-  }
-  if(/estudo bíblico de congregação/i.test(p.title)){
-   add("book","Estudo de congregação","Parte "+p.number,p.ref||p.title,"O que aprendemos sobre Jeová? Em que situação da nossa semana podemos usar essa lição?",p.number,p.images);
-   rows[rows.length-1].bookStudy=true;
-  }else if(p.area==="life"&&!p.videos.length){
-   add("talk",p.title,"Parte "+p.number,"Nossa Vida Cristã","Que situação do dia a dia faz você lembrar deste assunto?",p.number,p.images);
-  }
-  videos(p);
+  var book=/estudo bíblico de congregação/i.test(p.title);
+  var icon=book?"book":p.area==="ministry"?"talk":p.videos.length?"play":p.number===2?"jewel":"book";
+  var name=book?"Estudo de congregação":p.number===1?"Tesouros":p.title;
+  add(icon,p.number+". "+name,(p.minutes?p.minutes+" min":"Parte "+p.number)+(p.videos.length?" · Vídeo":""),p.title,"",p.number,p.images);
+  var row=rows[rows.length-1];row.part=p;row.bookStudy=book;row.videos=p.videos;
  });
+ if(parts.length){
+  add("review","Recapitulação","Encerramento","O que vamos colocar em prática?","Que ideia da leitura queremos guardar? Que habilidade vamos experimentar no ministério?");
+  rows[rows.length-1].closing=true;
+ }
  if(!parts.length)add("talk","Apostila","Programa da semana","Vida e Ministério","Escolham uma parte na apostila e preparem juntos o que vão dizer.");
  return rows;
 }
@@ -91,7 +76,7 @@ function create(actions){
  function picture(parent,url,label){
   var img=node(parent,"img");img.alt=label;img.referrerPolicy="no-referrer";
   img.onerror=function(){img.hidden=true;node(parent,"span","Imagem indisponível. Consulte a publicação oficial.","prep-missing");};
-  if(/^https:\/\/wol\.jw\.org\/pt\/wol\/mp\/r5\/lp-t\/(?:mwb|w)\d{2}\/20\d{2}\/\d{1,6}$/.test(url))img.src=url;
+  if(/^https:\/\/wol\.jw\.org\/pt\/wol\/mp\/r5\/lp-t\/(?:(?:mwb|w)\d{2}|wcg)\/20\d{2}\/\d{1,6}$/.test(url))img.src=url;
   else img.onerror();
  }
  function close(restore){
@@ -145,9 +130,121 @@ function create(actions){
    var p=video.play();if(p)p.catch(function(){if(player===video)id("prep-caption").textContent="Pressione ▶ para iniciar";});
   }).catch(fail);
  }
+ var ticker=null,workbook=null;
+ function practice(parent,minutes){
+  var total=minutes*60,left=total,until=0;
+  var clock=node(parent,"strong","","mw-clock");
+  function paint(){clock.textContent=Math.floor(left/60)+":"+String(left%60).padStart(2,"0");}
+  function stop(){clearInterval(ticker);ticker=null;}
+  var toggle=button(parent,"Ensaiar",function(){
+   if(ticker){stop();toggle.textContent="Continuar";return;}
+   if(!left)left=total;
+   until=performance.now()+left*1000;toggle.textContent="Pausar";
+   ticker=setInterval(function(){
+    left=Math.max(0,Math.ceil((until-performance.now())/1000));paint();
+    if(!left){stop();toggle.textContent="Repetir";}
+   },250);
+  },"prep-cta");
+  button(parent,"Zerar",function(){stop();left=total;toggle.textContent="Ensaiar";paint();});
+  paint();
+ }
+ function milestone(r,buttons){
+  var key="fm-prepared-"+week.key+"-"+(r.number||"reading"),done=false;
+  try{done=localStorage.getItem(key)==="1";}catch(e){}
+  var b=button(buttons,"",function(){
+   done=!done;
+   try{if(done)localStorage.setItem(key,"1");else localStorage.removeItem(key);}catch(e){}
+   paint();
+  });
+  function paint(){
+   b.textContent=done?"✓ Preparada":"Concluir parte";b.setAttribute("aria-pressed",String(done));
+   list.children[rows.indexOf(r)].classList.toggle("mw-done",done);
+  }
+  paint();
+ }
+ function showLesson(box,rows){
+  box.textContent="";
+  rows.forEach(function(row){node(box,row.heading?"h4":"p",row.text);});
+ }
+ function workbookPart(r){
+  var p=r.part||{},layout=node(stage,"div","","mw-layout");
+  var main=node(layout,"div","","mw-text");main.tabIndex=0;
+  node(main,"small",r.closing?"Encerramento":r.opening?"Leitura semanal":r.ref);
+  node(main,"h3",r.title);
+  var copy=node(main,"div"),side=node(layout,"div","","mw-tools");side.tabIndex=0;
+  var actionsBox=node(side,"div","","prep-actions");
+  if(r.range)for(var c=r.range.first;c<=r.range.last;c++)(function(chapter){
+   button(actionsBox,"Capítulo "+chapter,function(){actions.chapter(week,r.range,chapter,this);},"prep-cta");
+  })(c);
+  if((r.opening||r.number===2)&&actions.canNote())button(actionsBox,"Minhas joias",function(){actions.note(week,this);});
+  if(r.number===2){
+   practice(actionsBox,.5);
+   node(side,"p","Ensaie um comentário de 30 segundos com o versículo e a aplicação que você encontrou.","mw-tip");
+  }
+  if(p.area==="ministry"||/leitura da bíblia/i.test(p.title||"")){
+   if(p.minutes)practice(actionsBox,p.minutes);
+   node(side,"p",p.area==="ministry"?"Façam uma primeira tentativa. Troquem os papéis e repitam, dando atenção ao ponto da lição.":"Leia em voz alta. Onde uma pausa ajudaria o ouvinte a entender a ideia?","mw-tip");
+  }
+  (r.videos||[]).forEach(function(v){
+   var local=/^pub-(?:jwb(?:-\d{1,4})?|nwtsv|mwbv|jwbai|jwbcov\d{2})_(?:\d{6}_)?\d{1,4}_VIDEO$/.test(v.key);
+   button(actionsBox,(local?"▶ ":"JW.org ↗ ")+v.title,function(){if(local)play(this,v);else external(videoLink(v));},"prep-cta");
+  });
+  r.pictures.forEach(function(url,j){
+   var b=button(side,"",function(){zoom(b,j);},"mw-image");picture(b,url,r.title);
+   node(b,"span","Ampliar imagem");
+  });
+  var refs=node(side,"div","","prep-actions");
+  var seen=new Set();
+  function references(text){
+   root.FamilyExplore.passages(text).forEach(function(ref){
+    if(seen.has(ref.label))return;seen.add(ref.label);
+    button(refs,ref.label,function(){actions.verse(week,ref,this);});
+   });
+  }
+  (p.links||[]).forEach(function(link,index){
+   if(/^(lmd|th)\s+lição/i.test(link.label)){
+    var lesson=node(main,"section","","mw-lesson");
+    actions.lesson(week,p.number,index).then(function(items){
+     if(!items.length||!stage.contains(layout))return;
+     node(lesson,"small",link.label);showLesson(node(lesson,"div"),items);
+     references(items.map(function(item){return item.text;}).join(" "));
+    }).catch(function(){});
+   }
+   if(/^https:\/\/wol\.jw\.org\/pt\/wol\/pc\/r5\/lp-t\/\d+\/\d+\/\d+$/.test(link.url))
+    button(refs,link.label+" ↗",function(){external(link.url);});
+  });
+  var controls=node(side,"div","","prep-actions");
+  if(!r.closing)milestone(r,controls);
+  else button(controls,"Marcar reunião preparada",function(){var b=id("worship-midweek");if(b.getAttribute("aria-pressed")!=="true")b.click();b.focus();});
+  if(r.ask)node(main,"p",r.ask,"mw-tip");
+  var loading=node(copy,"p","Carregando a apostila…");
+  if(!workbook)workbook=actions.workbook(week);
+  workbook.then(function(data){
+   if(!stage.contains(layout))return;
+   var g=data.plan.groups.find(function(g){return r.opening?g.label==="Abertura":r.closing?g.label==="Encerramento":g.label.indexOf(r.number+". ")===0;});
+   if(!g)throw Error("Parte não identificada na apostila.");
+   var blocks=data.blocks.slice(g.question,g.end);
+   copy.textContent="";
+   blocks.forEach(function(block,i){
+    var text=block.text;
+    if(i+g.question===g.heading&&!r.closing&&!r.opening||/^\[Fim da matéria|^\[Imagem|^(Tesouros da Palavra de Deus|Faça seu melhor no ministério|Nossa vida cristã)$/i.test(text))return;
+    var inserted=/^\[(?:Textos? inseridos?|Leitura do)/i.test(text);
+    text=text.replace(/^\[(?:Textos? inseridos?:|Leitura do[^\]]*)\]\s*/i,"").replace(/\s*\[Fim (?:da leitura|dos? textos?)\.\]/gi,"");
+    node(copy,"p",root.FamilyDailyReader.format(text),inserted?"mw-insert":/\?\s*$/.test(text)?"mw-question":"");
+   });
+   references(blocks.map(function(b){return b.text;}).join(" "));
+  }).catch(function(error){
+   if(!stage.contains(layout))return;
+   loading.textContent=error.message||"Apostila indisponível.";
+   if(p.ref)node(copy,"p",p.ref);
+   references(p.ref||"");
+   button(controls,"Tentar novamente",function(){workbook=null;select(selected);});
+   button(controls,"Escolher apostila",actions.choose);
+  });
+ }
  function studyFocus(){
-  var target=stage.querySelector("#explore-play:not([hidden]),.prep-actions button");
-  if(!target)target=stage.querySelector("#explore-text");
+  var target=stage.querySelector("#explore-play:not([hidden]),.mw-text,.prep-actions button");
+  if(!target)target=stage.querySelector("#explore-text,.mw-text,button");
   if(target)target.focus();
  }
  function highlight(number){
@@ -162,9 +259,45 @@ function create(actions){
   }
  }
  function select(i){
+  clearInterval(ticker);ticker=null;
   selected=i;position[kind]=i;
   Array.prototype.forEach.call(list.children,function(b,j){b.setAttribute("aria-pressed",String(j===i));});
   var r=rows[i];
+  stage.classList.toggle("mw-book",!!r.bookStudy);
+  if(kind==="midweek"){
+   actions.detach();stage.textContent="";stage.classList.remove("with-art");
+   if(r.bookStudy){
+    var strip=node(stage,"div","","mw-assignment");
+    node(strip,"strong",r.part.ref||r.part.title);
+    var extra=node(stage,"div","","mw-extra");extra.hidden=true;extra.tabIndex=0;
+    (r.part.links||[]).forEach(function(link,index){
+     if(/introdução da seção|linha do tempo/i.test(link.label)){
+      var label=link.label.replace(/^wcg /i,"").replace(/,$/,"");label=label.charAt(0).toUpperCase()+label.slice(1);
+      button(strip,label,function(){
+       var back=this;
+       if(extra.active===back&&!extra.hidden){extra.hidden=true;return;}
+       extra.hidden=false;extra.active=back;extra.textContent="Carregando…";extra.focus();
+       actions.lesson(week,r.number,index).catch(function(){return [];}).then(function(items){
+        if(!stage.contains(extra)||extra.active!==back)return;
+        showLesson(extra,items);
+        if(!items.length)button(extra,"Consultar referência ↗",function(){external(link.url);});
+        button(extra,"Voltar ao capítulo",function(){extra.hidden=true;back.focus();});
+        extra.scrollTop=0;
+       });
+      });
+      return;
+     }
+     if(/^https:\/\/wol\.jw\.org\/pt\/wol\/pc\/r5\/lp-t\/\d+\/\d+\/\d+$/.test(link.url))
+      button(strip,link.label+" ↗",function(){external(link.url);});
+    });
+    milestone(r,strip);
+    actions.book(week,r.part,stage,external,function(trigger,index){
+     var img=trigger.querySelector("img");
+     gallery=[{url:img.src,row:selected,name:img.alt,label:r.title}];open(trigger);display(0);
+    });
+   }else workbookPart(r);
+   return;
+  }
   if(kind==="watchtower"&&r.number){
    stage.classList.remove("with-art");
    actions.inline(week,r.number,stage,highlight,function(trigger,j){zoom(trigger,j);});
@@ -182,20 +315,6 @@ function create(actions){
   if(r.note)node(body,"div",r.note,"prep-note");
   node(body,"p",r.video?"Depois do vídeo, conversem. "+r.ask:r.ask);
   var buttons=node(body,"div","","prep-actions");
-  if(r.range)for(var c=r.range.first;c<=r.range.last;c++)(function(n){
-   button(buttons,"▶︎  Capítulo "+n,function(){actions.chapter(week,r.range,n,this);},"prep-cta");
-  })(c);
-  if(r.video){
-   var local=/^pub-(?:jwb(?:-\d{1,4})?|nwtsv|mwbv|jwbai|jwbcov\d{2})_(?:\d{6}_)?\d{1,4}_VIDEO$/.test(r.video.key);
-   button(buttons,local?"▶︎  Assistir":"▶︎  Ver no JW.org ↗︎",function(){if(local)play(this,r.video);else external(videoLink(r.video));},"prep-cta");
-  }
-  if(r.pictures.length)button(buttons,r.pictures.length>1?"Ver imagens":"Ampliar",function(){zoom(this,0);},r.video||kind==="watchtower"?"":"prep-cta");
-  if(r.bookStudy){
-   var note=node(body,"p","","prep-book-status");
-   note.setAttribute("role","status");note.hidden=true;
-   button(buttons,"Abrir estudo de livro",function(){actions.book(week,r.title,this,note);},"prep-cta");
-  }
-  if(kind!=="watchtower"&&r.number&&!r.range)button(buttons,"Ler parte "+r.number,function(){actions.read(kind,r.number);});
   if(!buttons.children.length)button(buttons,r.icon==="review"?"Marcar preparada":"Abrir publicação ↗",function(){
    if(r.icon==="review"){var b=id("worship-"+kind);if(b.getAttribute("aria-pressed")!=="true")b.click();b.focus();}else external(source());
   },"prep-cta");
@@ -210,7 +329,7 @@ function create(actions){
   id("prep-topic").textContent=pending?"Consultando a semana…":kind==="watchtower"?d.title||"Estudo da semana":"Acompanhe na sua publicação ou no JW Library";
   list.textContent="";rows=route(kind,d);
   rows.forEach(function(r,i){
-   var b=button(list,"",function(){if(selected!==i)select(i);if(kind==="watchtower"&&r.number){studyFocus();return;}var a=stage.querySelector(".prep-actions button");if(a)a.focus();});
+   var b=button(list,"",function(){if(selected!==i)select(i);studyFocus();});
    b.onfocus=function(){if(selected!==i)select(i);if(innerWidth<=760)b.scrollIntoView({block:"nearest",inline:"nearest"});};icon(b,r.icon);
    var text=node(b,"span");node(text,"strong",r.name);node(text,"small",r.ref);node(b,"span","›");
   });
@@ -218,6 +337,10 @@ function create(actions){
    var resume=actions.resume(week);
    position[kind]=Math.max(0,rows.findIndex(function(r){return r.number===resume;}));
   }
+  if(kind==="midweek")rows.forEach(function(row,i){
+   if(row.closing)return;
+   try{list.children[i].classList.toggle("mw-done",localStorage.getItem("fm-prepared-"+week.key+"-"+(row.number||"reading"))==="1");}catch(e){}
+  });
   select(Math.min(position[kind]||0,rows.length-1));
   stage.classList.toggle("prep-unavailable",!data[kind]&&!pending);
   if(!data[kind]&&!pending){
@@ -240,7 +363,7 @@ function create(actions){
   }catch(e){}
  }
  function load(w){
-  var request=week=Object.assign({},w),bundled=root.FamilyMeetingWeeks[w.key];
+  workbook=null;var request=week=Object.assign({},w),bundled=root.FamilyMeetingWeeks[w.key];
   data=Object.assign({},remembered(w.key),bundled);
   pending=!data.midweek||!data.watchtower;
   render();
@@ -293,13 +416,29 @@ function create(actions){
    if(k===37||k===39)e.stopImmediatePropagation();
    return;
   }
+  if(e.target.classList&&e.target.classList.contains("mw-extra")&&(k===38||k===40)){
+   stop();e.target.scrollTop+=(k===38?-1:1)*e.target.clientHeight*.7;return;
+  }
+  if(e.target.closest&&e.target.closest(".mw-extra")&&back){
+   stop();var extra=e.target.closest(".mw-extra");extra.hidden=true;extra.active.focus();return;
+  }
+  if(stage.contains(e.target)&&kind==="midweek"&&e.target.closest(".mw-layout")){
+   if(k===39&&e.target.classList.contains("mw-text")){
+    stop();var side=stage.querySelector(".mw-tools");(side.querySelector("button")||side).focus();return;
+   }
+   if(k===37){stop();if(e.target.closest(".mw-tools"))stage.querySelector(".mw-text").focus();else focus();return;}
+   if((k===40||k===38)&&e.target.classList.contains("mw-text")){
+    var dir=k===40?1:-1,box=e.target;
+    if(dir>0?box.scrollTop+box.clientHeight<box.scrollHeight-1:box.scrollTop>0){stop();box.scrollTop+=dir*box.clientHeight*.7;}
+   }
+  }
   if(list.contains(e.target)){
    if(k===38||k===40){stop();var b=list.children[selected+(k===38?-1:1)]||id(k===38?"prep-"+kind:"meeting-"+kind+"-read");b.focus();}
-   if(k===39){stop();studyFocus();}
-   if(k===13&&kind==="watchtower"&&rows[selected].number){stop();studyFocus();if(document.activeElement===id("explore-play"))id("explore-play").click();}
+   if(k===39){stop();var text=stage.querySelector(".mw-text");if(text)text.focus();else studyFocus();}
+   if(k===13&&(kind==="watchtower"||rows[selected].bookStudy)&&rows[selected].number){stop();studyFocus();if(document.activeElement===id("explore-play"))id("explore-play").click();}
   }else if(stage.contains(e.target)&&k===37&&e.target===stage.querySelector(".prep-actions button")){stop();focus();}
  },true);
- return {show:show,focus:focus,restore:function(){if(week&&kind==="watchtower"&&rows[selected])select(selected);},leave:function(){actions.detach();close(false);week=null;},source:source};
+ return {show:show,focus:focus,restore:function(){if(week&&rows[selected]){workbook=null;select(selected);}},leave:function(){workbook=null;clearInterval(ticker);ticker=null;actions.detach();close(false);week=null;},source:source};
 }
 root.FamilyMeetingPrep={create:create,route:route};
 })(window);

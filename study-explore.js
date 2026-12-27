@@ -56,7 +56,7 @@ function create(actions){
  var panel=id("explore-panel"),open=id("explore-open"),entries=[],pos=0,returnTo=null;
  var watch=false,context=null,lastStudy=null,lastParagraph=null;
  function current(){
-  if(panel.hidden||!watch)return null;
+  if(panel.hidden||!watch&&!id("prep-stage").contains(panel))return null;
   return {number:entries[pos].number,position:pos+1,total:entries.length};
  }
  function photos(){
@@ -132,7 +132,7 @@ function create(actions){
   actions.stop();entries=[];var used=new Set();
   var ctx=session.context,source=ctx.source||{},book=ctx.kind==="congregation";
   watch=ctx.kind==="watchtower";context=ctx;
-  var jump=id("explore-jump");jump.textContent="";jump.hidden=!watch;
+  var jump=id("explore-jump");jump.textContent="";jump.hidden=!watch&&!session.inline;
   id("explore-full").hidden=!watch;
   id("explore-close").textContent=watch?"Sair ×":"Voltar ×";
   var title=source.title||session.title;
@@ -151,9 +151,9 @@ function create(actions){
     var offset=book?j:group.paragraphs.indexOf(index);
     var paragraph=group.first+(offset<0?0:offset);
     var question=watch?FamilyDailyReader.format(session.blocks[group.question].text):"";
-    if(watch){
+    if(watch||session.inline){
      var option=document.createElement("option");
-     option.value=String(entries.length);option.textContent=offset<0?group.label:"Parágrafo "+paragraph;jump.appendChild(option);
+     option.value=String(entries.length);option.textContent=book?(entries.length+1)+" · "+label:offset<0?group.label:"Parágrafo "+paragraph;jump.appendChild(option);
      passages(question).forEach(function(ref){
       if(!guide.refs.some(function(r){return r.label===ref.label;}))guide.refs.push(ref);
       if(guide.extra&&guide.extra.label===ref.label)guide.extra=null;
@@ -186,7 +186,7 @@ function create(actions){
   var k=e.keyCode;
   if(id("prep-stage").contains(panel)){
    if(!panel.contains(e.target)||!id("prep-screen").hidden)return;
-   if([27,461,10009].indexOf(k)>=0){e.preventDefault();e.stopImmediatePropagation();id("prep-watchtower").focus();return;}
+   if([27,461,10009].indexOf(k)>=0){e.preventDefault();e.stopImmediatePropagation();id(watch?"prep-watchtower":"prep-midweek").focus();return;}
    if(k===38&&e.target===id("explore-play")){
     e.preventDefault();e.stopImmediatePropagation();id("explore-text").focus();return;
    }
@@ -220,5 +220,5 @@ function create(actions){
  }
  return {close:close,start:start,current:current,photos:photos,refresh:refresh,jump:jump};
 }
-root.FamilyExplore={create:create,explore:explore};
+root.FamilyExplore={create:create,explore:explore,passages:passages};
 })(window);

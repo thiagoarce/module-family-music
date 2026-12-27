@@ -1,3 +1,4 @@
+import {lesson} from "../_shared/meeting-lessons.js";
 import weeks from "../../meeting-weeks.js";
 import {rtfRows} from "../_shared/study-rtf.js";
 import {watchtowerByDate,discoverMidweek,discoverWatchtower,meetingSync} from "../_shared/meeting-sync.js";
@@ -25,6 +26,13 @@ export async function onRequestPost({request,env}){
  const q=new URL(request.url).searchParams,week=q.get("week"),kind=q.get("kind");
  if(kind!=="midweek"&&kind!=="watchtower")return reply({error:"Tipo de reunião inválido."},400);
  const now=Date.now();if(week!==weekAt(now))return reply({error:"Leitura online limitada à semana atual (horário de Brasília).",code:"WEEK_LIMIT"},400);
+ if(kind==="midweek"&&q.has("lesson")){
+  try{
+   const rows=await lesson(weeks[week],Number(q.get("part")),Number(q.get("lesson")));
+   if(rows.length)return reply({week,rows});
+  }catch{}
+  return reply({error:"Referência indisponível."},404);
+ }
  let m=refs[week]?.[kind];const knownDocs={"2026-W50":2026601,"2026-W51":2026602,"2026-W52":2026604,"2026-W53":2026605};
  const c=new AbortController(),timer=setTimeout(()=>c.abort(),25000);
  const resolveWatch=()=>discoverWatchtower(week,c.signal).catch(()=>watchtowerByDate(now,c.signal,weeks[week]?.watchtower));

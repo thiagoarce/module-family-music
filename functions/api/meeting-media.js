@@ -43,11 +43,17 @@ export function article(kind,doc,html){
   if(ministry>=0&&offset>ministry)area="ministry";
   if(life>=0&&offset>life)area="life";
   const p={area,number:+h[1],title:h[2],images:[],videos:[]};
+  const duration=/\((\d{1,2}) min\.?\)/i.exec(plain(content));
+  if(duration)p.minutes=+duration[1];
   for(const img of content.matchAll(/<img\b([^>]*)>/gi)){
    const path=attr(img[1],"src");
    if(/^\/pt\/wol\/mp\/r5\/lp-t\/mwb\d{2}\/20\d{2}\/\d{1,6}$/.test(path))p.images.push("https://wol.jw.org"+path);
   }
   for(const link of content.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/gi)){
+   const path=attr(link[1],"href"),labelText=title(link[2]);
+   if(path.startsWith("/pt/wol/pc/r5/lp-t/"+doc+"/")&&/\/\d{1,4}\/\d{1,4}$/.test(path)&&labelText&&!/^cântico/i.test(labelText)){
+    (p.links||=[]).push({label:labelText.slice(0,90),url:"https://wol.jw.org"+path});
+   }
    if(!attr(link[1],"data-video"))continue;
    const key=/[?&]lank=([a-zA-Z0-9_-]{3,90}_VIDEO)(?:&|$)/.exec(attr(link[1],"href").replace(/&amp;/g,"&"))?.[1];
    if(!key||p.videos.some(v=>v.key===key))continue;
