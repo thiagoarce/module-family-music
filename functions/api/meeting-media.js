@@ -26,7 +26,11 @@ function title(s){return plain(s||"").replace(/\s+([.!?,])/g,"$1").replace(/&amp
 export function article(kind,doc,html){
  const body=/<article\b[^>]*>([\s\S]*?)<\/article>/i.exec(html)?.[1]||"";
  if(!body)throw Error("Publicação indisponível");
- if(kind==="watchtower")return {doc,title:title(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i.exec(body)?.[1]),images:images(body)};
+ if(kind==="watchtower"){
+  const numbers=Array.from(body.matchAll(/\bdata-pnum=["'](\d{1,2})["']/gi),m=>Number(m[1]));
+  const paragraphs=numbers.length&&numbers.every((n,i)=>n===i+1)?numbers.length:0;
+  return {doc,paragraphs,title:title(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i.exec(body)?.[1]),images:images(body)};
+ }
  const reading=title(/<h2\b[^>]*>([\s\S]*?)<\/h2>/i.exec(body)?.[1]).replace(/-/g,"–");
  const parts=[];
  let area="treasures";

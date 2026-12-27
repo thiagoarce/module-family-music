@@ -39,6 +39,9 @@ for(const week of wanted){
  try{
   const fresh=await readWeek(week);
   const old=weeks[week];
+  if(!fresh.watchtower.paragraphs&&old?.watchtower.doc===fresh.watchtower.doc){
+   fresh.watchtower.paragraphs=old.watchtower.paragraphs||0;
+  }
   if(old&&old.watchtower.doc===fresh.watchtower.doc&&old.watchtower.images.length&&!fresh.watchtower.images.length){
    throw Error('A fonte omitiu as imagens que já estavam associadas ao estudo.');
   }

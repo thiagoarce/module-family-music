@@ -499,7 +499,7 @@ test('Meeting preparation keeps weekly reading, videos, study and paragraph pict
   assert.ok(mid[0].title,key);
   assert.equal(mid.filter(r=>r.video).length,w.midweek.parts.flatMap(p=>p.videos).length);
   assert.equal(mid.some(r=>r.bookStudy),w.midweek.parts.some(p=>/estudo bíblico de congregação/i.test(p.title)));
-  assert.equal(wt.filter(r=>r.pictures.length).length,w.watchtower.images.length);
+  assert.equal(wt.flatMap(r=>r.pictures).length,w.watchtower.images.length);
   assert.equal(wt.at(-1).icon,'review');
  }
  if(weeks['2026-W52']){
@@ -508,7 +508,9 @@ test('Meeting preparation keeps weekly reading, videos, study and paragraph pict
  assert.equal(mid[2].ref,'Partes 4–6');
  assert.equal(mid[3].number,7);
  assert.match(mid[4].title,/cap\. 22/);
- assert.deepEqual(Array.from(route('watchtower',w.watchtower),r=>r.number),[11,14,18,undefined]);
+ const rows=route('watchtower',w.watchtower);
+ assert.deepEqual(Array.from(rows.slice(0,-1),r=>r.number),Array.from({length:20},(_,i)=>i+1));
+ assert.deepEqual(Array.from(rows.filter(r=>r.pictures.length),r=>r.number),[11,14,18]);
  }
  if(weeks['2026-W53'])assert.equal(weeks['2026-W53'].watchtower.doc,2026605);
  if(weeks['2027-W01'])assert.equal(weeks['2027-W01'].midweek.doc,202027001);
@@ -523,6 +525,9 @@ test('Public schedule only accepts unambiguous document IDs, media paths and cap
  const anchor=n=>'<a href="/pt/wol/d/r5/lp-t/'+n+'" class="pub-w docId-'+n+' docClass-40">x</a>';
  assert.deepEqual(documents(anchor(2026605)),{watchtower:2026605});
  assert.deepEqual(documents(anchor(2026605)+anchor(2026604)),{});
+ const study=nums=>article('watchtower',2026604,'<article>'+nums.map(n=>'<span data-pnum="'+n+'"></span>').join('')+'</article>');
+ assert.equal(study([1,2,3]).paragraphs,3);
+ assert.equal(study([1,3]).paragraphs,0);
  const fig=src=>'<figure><img src="'+src+'"><figcaption>(Veja os parágrafos 11 e 12.)</figcaption></figure>';
  const path='/pt/wol/mp/r5/lp-t/w26/2026/618';
  const wt=article('watchtower',2026604,'<article><h1>Amigos</h1>'+fig('https://example.org/1')+fig(path)+fig(path)+'</article>');

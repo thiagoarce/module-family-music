@@ -25,11 +25,20 @@ function route(kind,data){
   rows.push({icon:icon,name:name,ref:ref,title:title,ask:ask,number:number,pictures:pictures||[],video:video});
  }
  if(kind==="watchtower"){
-  (data.images||[]).forEach(function(x,i){
-   var pair=topics[data.doc]&&topics[data.doc][x.paragraph],label="§ "+x.paragraph+(x.last>x.paragraph?"–"+x.last:"");
-   add("photo",pair?pair[0]:"Imagem "+(i+1),label,label,pair?pair[1]:"Que detalhe da imagem ajuda a explicar o ponto do parágrafo?",x.paragraph,[x.url]);
-  });
-  if(!rows.length)add("book","Estudo em família","A Sentinela",data.title||"Estudo de A Sentinela","Leiam o texto temático. Que pergunta vocês esperam responder com este estudo?",1);
+  var count=data.paragraphs,images=data.images||[];
+  if(Number.isInteger(count)&&count>0&&count<=99){
+   for(var n=1;n<=count;n++){
+    var pictures=images.filter(function(x){return x.paragraph===n;}).map(function(x){return x.url;});
+    var pair=topics[data.doc]&&topics[data.doc][n],label="Parágrafo "+n;
+    add(pictures.length?"photo":"book",label,pictures.length?"Com imagem":n+" de "+count,
+     pair?pair[0]:label,pair?pair[1]:"Abra o parágrafo para acompanhar a leitura e pesquisar os textos citados.",n,pictures);
+   }
+  }else{
+   add("book","Estudo em família","A Sentinela",data.title||"Estudo de A Sentinela","Abra o estudo para consultar todos os parágrafos.",1);
+   images.forEach(function(x,i){
+    add("photo","Imagem "+(i+1),"§ "+x.paragraph,"Parágrafo "+x.paragraph,"Que detalhe da imagem ajuda a explicar o ponto do parágrafo?",x.paragraph,[x.url]);
+   });
+  }
   add("review","Recapitulação","Fim do estudo","O que vamos colocar em prática?","Fechem a revista por um instante. Cada um pode responder a uma pergunta de recapitulação com suas palavras.");
   return rows;
  }
@@ -157,13 +166,14 @@ function create(actions){
    var local=/^pub-(?:jwb(?:-\d{1,4})?|nwtsv|mwbv|jwbai|jwbcov\d{2})_(?:\d{6}_)?\d{1,4}_VIDEO$/.test(r.video.key);
    button(buttons,local?"▶︎  Assistir":"▶︎  Ver no JW.org ↗︎",function(){if(local)play(this,r.video);else external(videoLink(r.video));},"prep-cta");
   }
-  if(r.pictures.length)button(buttons,r.pictures.length>1?"Ver imagens":"Ampliar",function(){zoom(this,0);},r.video?"":"prep-cta");
+  if(kind==="watchtower"&&r.number)button(buttons,"Ler § "+r.number,function(){actions.read(kind,r.number);},"prep-cta");
+  if(r.pictures.length)button(buttons,r.pictures.length>1?"Ver imagens":"Ampliar",function(){zoom(this,0);},r.video||kind==="watchtower"?"":"prep-cta");
   if(r.bookStudy){
    var note=node(body,"p","","prep-book-status");
    note.setAttribute("role","status");note.hidden=true;
    button(buttons,"Abrir estudo de livro",function(){actions.book(week,r.title,this,note);},"prep-cta");
   }
-  if(r.number&&!r.range)button(buttons,kind==="watchtower"?"Ler § "+r.number:"Ler parte "+r.number,function(){actions.read(kind,r.number);});
+  if(kind!=="watchtower"&&r.number&&!r.range)button(buttons,"Ler parte "+r.number,function(){actions.read(kind,r.number);});
   if(!buttons.children.length)button(buttons,r.icon==="review"?"Marcar preparada":"Abrir publicação ↗",function(){
    if(r.icon==="review"){var b=id("worship-"+kind);if(b.getAttribute("aria-pressed")!=="true")b.click();b.focus();}else external(source());
   },"prep-cta");
@@ -178,7 +188,7 @@ function create(actions){
   id("prep-topic").textContent=pending?"Consultando a semana…":kind==="watchtower"?d.title||"Estudo da semana":"Acompanhe na sua publicação ou no JW Library";
   list.textContent="";rows=route(kind,d);
   rows.forEach(function(r,i){
-   var b=button(list,"",function(){if(selected!==i)select(i);var a=stage.querySelector(".prep-actions button");if(a)a.focus();});
+   var b=button(list,"",function(){if(selected!==i)select(i);if(kind==="watchtower"&&r.number){actions.read(kind,r.number);return;}var a=stage.querySelector(".prep-actions button");if(a)a.focus();});
    b.onfocus=function(){if(selected!==i)select(i);if(innerWidth<=760)b.scrollIntoView({block:"nearest",inline:"nearest"});};icon(b,r.icon);
    var text=node(b,"span");node(text,"strong",r.name);node(text,"small",r.ref);node(b,"span","›");
   });
